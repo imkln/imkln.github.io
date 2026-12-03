@@ -1,0 +1,27 @@
+{
+  "name": "portfolio-site",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.4",
+  "scripts": {
+    "check": "bun run lint && bun run format:check && bun run typecheck",
+    "lint": "bun --bun eslint . --max-warnings 0",
+    "format:check": "bun --bun prettier --check .",
+    "typecheck": "bun --bun astro check",
+    "build": "bun --bun astro build",
+    "test": "bun --bun playwright test"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.0",
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "^1.65.2",
+    "astro": "^5.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-astro": "^1.0.0",
+    "eslint-plugin-import-x": "^4.18.1",
+    "prettier": "^3.0.0",
+    "prettier-plugin-astro": "^0.14.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.0.0"
+  }
+}
