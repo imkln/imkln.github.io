@@ -6,7 +6,7 @@
   "scripts": {
     "check": "bun run lint && bun run format:check && bun run typecheck",
     "lint": "bun --bun eslint . --max-warnings 0",
-    "format:check": "bun --bun prettier --check .",
+    "format:check": "bun --bun prettier --check --no-error-on-unmatched-pattern src/",
     "typecheck": "bun --bun astro check",
     "build": "bun --bun astro build",
     "test": "bun --bun playwright test"

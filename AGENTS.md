@@ -1,33 +1,28 @@
 # Portfolio
 
-A small, frontend-only personal site built with Astro and TypeScript. Visitors browse photo albums through an interactive map and visit a separate Work section. The site is intended for static deployment to GitHub Pages, with no server or database.
+A small, frontend-only portfolio with an interactive photography map and a separate Work section.
+
+- **Stack** — Astro, TypeScript, and Bun. ESLint and Prettier for checks, and Playwright for browser tests.
+- **Deployment** — Publish the static `dist/` build to GitHub Pages after the build and browser checks pass. Deployment is planned.
 
 See [README.md](README.md) for setup, build, and test commands.
 
-## Example layout
-
-This shows where files go as the site grows.
+## Directory guide
 
 ```text
 .
 ├── README.md
 ├── docs/
-│   ├── context/
-│   │   └── portfolio.md                 # Agreed project context
-│   └── plans/
-│       └── photography-map.md           # An implementation plan
+│   ├── context/                  # Project context and decisions
+│   └── plans/                    # Design proposals and steps for building features
 ├── src/
-│   ├── pages/
-│   │   ├── index.astro                  # Site entry
-│   │   ├── work/index.astro             # Professional portfolio
-│   │   └── photography/
-│   │       ├── index.astro              # Map page
-│   │       └── [slug].astro             # Album page
-│   ├── features/photography/
-│   │   ├── data/load-albums.ts          # Loads published album data
-│   │   └── presentation/TravelMap.astro # Receives albums through props
-│   └── shared/SiteHeader.astro          # Used across sections
-├── tests/e2e/photography/map.spec.ts
+│   ├── pages/                    # Astro routes
+│   ├── features/
+│   │   └── <feature>/
+│   │       ├── data/             # Loads feature data
+│   │       └── presentation/     # Renders data passed in as props
+│   └── shared/                   # Code used across features
+├── tests/e2e/                    # Browser tests
 ├── eslint.config.mjs
 └── playwright.config.mjs
 ```
