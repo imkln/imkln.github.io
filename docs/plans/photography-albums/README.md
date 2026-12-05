@@ -1,45 +1,46 @@
-# Photography album sequence
+# Photography collection sequence
 
-**Status** · Draft for review
+**Status** · Design approved for implementation
 
 ## Experience
 
-`/photography/` opens on a full-screen album cover. Scroll down to bring the next cover up from the bottom of the viewport. Scroll back to reverse the same handoff. Each title emerges from a feature in its cover and settles into a readable position. **View album** sits below the title and follows its angle.
+`/photography/` opens on a full-screen collection cover. As the visitor scrolls down, the next cover rises into view along a gently bowed edge that flattens as the image fills the screen. Scrolling back reverses the same transition. A pause midway holds the composition. When the visitor is already close to completing a transition in the direction they were scrolling, releasing the scroll eases through the remaining part.
 
-A small, animated downward chevron at the bottom center introduces scrolling on the first album. Clicking it advances to the second album. In the reference, the chevron nudges downward twice and then rests. It fades during the first handoff and reappears when the visitor returns to the opening album. The landing view has just the current cover, title, album link, and opening cue.
+Each title emerges from a feature in its photograph once the cover fills the screen. **View collection** sits below the title at the same angle, without an underline. Its diagonal arrow gently moves outward and back on a loop.
 
-[Open the interactive reference](reference.html) and scroll both ways to see the image handoff, title reveals, and opening cue. The reference uses four sample albums and a lightweight sample gallery.
+A small down arrow at the bottom center introduces scrolling on the first cover. It nudges downward on a loop, fades during the first transition, and reappears on return to the opening cover. Clicking it advances to the second collection.
+
+[Download the interactive HTML reference](reference.html) and open it in a browser to review the four sample covers. The sample destinations demonstrate the cover link and return behavior. The collection detail pages and their gallery layout are outside the scope of this plan.
 
 ## Sample sequence
 
-| Album | Title reveal | Sample destination |
+| Collection | Title reveal | Sample destination |
 | --- | --- | --- |
 | Along Superior | The title rises from behind the rock and settles along the shoreline. | `/photography/along-superior/` |
 | Early Light | The title rises over the ridge into the mist. | `/photography/early-light/` |
 | Blue Ice | The title slides out from under the ice slab and settles across the opening. | `/photography/blue-ice/` |
 | After Dark | The title emerges from behind the roofline and settles in the sky. | `/photography/after-dark/` |
 
-## Browsing and album links
+## Browsing and collection links
 
-- Use native vertical scrolling. The visitor can slow down, stop midway through a handoff, or reverse direction. The first and last covers each have a full-screen resting view.
-- Keep the outgoing and incoming cover at their full-screen proportions during the handoff. Reveal the incoming cover from bottom to top, with its title reveal beginning as the new image takes over.
-- Give each album a title position, angle, entry direction, and foreground mask matched to its cover. Use an individually readable resting position on narrow screens, with a simpler reveal where the crop excludes the foreground feature.
-- Render real links to album pages. The preview destinations show the selected album and offer a way back. Browser Back should restore the visitor's place. Only the active album's link can take focus during an animated handoff.
-- With reduced motion enabled, show the title at rest and use static image changes. Keep the opening chevron visible without its nudge. A page with JavaScript disabled still shows the covers and links in ordinary vertical flow.
+- Keep the covers at their full-screen proportions throughout the reversible transition. The first and last covers have a full-screen resting view.
+- Give each title a position, angle, entry direction, and foreground mask matched to its cover. Adapt the composition to narrow screens. Begin the incoming title reveal after its cover fills the screen so it does not restart during the transition.
+- Link each cover to its collection destination. Browser Back should return the visitor to that cover. Only the current collection link can take focus.
+- With reduced motion enabled, use static cover changes, show titles at rest, and keep both arrows still. In the production route, covers and links should remain available in ordinary vertical flow when JavaScript is disabled.
 
 ## Implementation outline
 
-1. Add the photography landing route and sample album routes in Astro. Keep the ordered public album data in `src/features/photography/data/`, with a stable ID, title, destination, cover, and image description for each entry.
-2. Build the static album sections and sample destinations first. Use local sample images and reserve cover dimensions. Confirm link targets and keyboard order before adding the scroll effect.
-3. Add the scroll-driven cover handoff in the presentation layer. Keep the title art direction with the presentation assets. Track the active album to coordinate the title reveal, link focus, and opening chevron.
-4. Compare the preview with the reference on desktop and phone. Tune the timing and framing against the sample covers before replacing them with public album assets.
+1. Add the photography landing route in Astro. Keep the ordered public collection data in `src/features/photography/data/`, with a stable ID, title, destination, cover, and image description for each entry.
+2. Build the static cover sections and wire up the collection links. Confirm link targets and keyboard order before adding the scroll effect.
+3. Add the curved, scroll-driven transition and the close-range easing in the presentation layer. Track the current cover to coordinate the title reveal, link focus, and opening arrow.
+4. Compare the implementation with the reference on desktop and phone. Tune timing and framing with the sample covers before replacing them with public collection assets.
 
 ## Proposed verification
 
-- Browse from the opening album to the last album and back. Pause halfway through a handoff, then reverse. Verify that the covers respond to the scroll position and that the final view stays on the last album.
-- Activate the opening chevron with pointer and keyboard. Verify it advances to the second album, leaves a usable focus position, and appears again on return to the opening album.
-- Open an album from its cover and use Browser Back. Verify the selected album loads and Back restores the browsing position.
-- Run the route with reduced motion and with JavaScript disabled. Verify every album remains reachable and its link works.
-- Review the settled title and link on each sample cover at desktop and phone sizes. Verify the first and last compositions remain readable.
+- Scroll between covers in both directions. Pause midway and confirm the view holds. Stop near the end of a transition and confirm it eases into the next cover in that direction.
+- Verify the title starts revealing only after its cover fills the screen and stays readable when settled on desktop and phone.
+- Verify both arrows loop. Activate the opening arrow with a pointer and keyboard, check that focus stays usable, and verify the arrow reappears when returning to the opening cover.
+- Follow **View collection**, then use Browser Back to return to the same cover. Verify only the current cover link takes focus.
+- Run the route with reduced motion and with JavaScript disabled. Verify that every cover and collection link remains reachable.
 
-Site-wide navigation, a progress display, cursor effects, and the final album detail design are deferred.
+Site-wide navigation, a progress display, and cursor effects are outside the scope of this plan.
