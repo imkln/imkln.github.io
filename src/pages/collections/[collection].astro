@@ -1,0 +1,32 @@
+---
+import type { InferGetStaticPropsType } from 'astro';
+import { getCollections } from '../../features/collections/data/collections';
+import '../../features/collections/presentation/collection-typography.css';
+import '../../shared/styles/typography.css';
+
+export function getStaticPaths() {
+  return getCollections().map((collection) => ({
+    params: { collection: collection.id },
+    props: { collection },
+  }));
+}
+
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { collection } = Astro.props;
+const { title, pageTitle } = collection;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <main>
+      <h1 class="collection-heading">{title}</h1>
+    </main>
+  </body>
+</html>

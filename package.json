@@ -9,7 +9,8 @@
     "format:check": "bun --bun prettier --check --no-error-on-unmatched-pattern src/",
     "typecheck": "bun --bun astro check",
     "build": "bun --bun astro build",
-    "test": "bun --bun playwright test"
+    "test": "bun test tests/unit",
+    "test:e2e": "bun --bun playwright test"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.0",

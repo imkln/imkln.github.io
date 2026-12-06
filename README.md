@@ -6,10 +6,8 @@ A personal site for photography and professional work.
 
 ```sh
 bun install --frozen-lockfile
-bun run check
-bun run build
+bun run build                          # Lint, check formatting and types, build dist/
+bun run test                           # Unit tests
+bun --bun playwright install chromium  # Browser setup
+bun run test:e2e                       # Desktop Playwright tests
 ```
-
-The build runs checks and writes the site to `dist/`.
-
-Run browser tests with `bun run test`.

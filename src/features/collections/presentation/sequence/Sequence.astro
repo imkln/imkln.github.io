@@ -1,0 +1,93 @@
+---
+import type { Collection } from '../../types';
+import './Sequence.css';
+
+interface Props {
+  collections: readonly Collection[];
+  copy: {
+    title: string;
+    header: readonly string[];
+    scrollCue: string;
+    viewCollection: string;
+  };
+}
+
+const { collections, copy } = Astro.props;
+---
+
+<main
+  class="collection-sequence"
+  data-collection-sequence
+  aria-label={copy.title}
+  style={{ '--collection-steps': Math.max(0, collections.length - 1) }}
+>
+  <div class="collection-stage" data-collection-stage>
+    <header class="collection-header collection-interface">
+      {copy.header.map((label) => <span>{label}</span>)}
+    </header>
+    {
+      collections.map((entry, index) => (
+        <section
+          class:list={['collection-slide', { 'is-current': index === 0 }]}
+          data-collection={entry.id}
+          aria-labelledby={`title-${entry.id}`}
+          hidden={index !== 0}
+          style={entry.titleStyle}
+        >
+          <div class="collection-art">
+            <img
+              class="collection-photo"
+              src={entry.cover.src}
+              width={entry.cover.width}
+              height={entry.cover.height}
+              alt={entry.description}
+              fetchpriority={index === 0 ? 'high' : 'auto'}
+            />
+            <h2 class="collection-title" id={`title-${entry.id}`}>
+              {entry.title}
+            </h2>
+            <img
+              class="collection-foreground"
+              src={entry.cover.src}
+              width={entry.cover.width}
+              height={entry.cover.height}
+              alt=""
+            />
+          </div>
+          <a
+            class="collection-link"
+            href={entry.destination}
+            aria-label={entry.linkLabel}
+          />
+          <div class="collection-meta collection-interface">
+            <span class="collection-count">{entry.sequenceLabel}</span>
+            {index === 0 && collections.length > 1 && (
+              <span class="collection-scroll-cue">{copy.scrollCue}</span>
+            )}
+            <time datetime={entry.date}>{entry.dateLabel}</time>
+          </div>
+        </section>
+      ))
+    }
+    <span
+      class="collection-pointer-label collection-interface"
+      data-collection-pointer-label
+      aria-hidden="true"
+      hidden>{copy.viewCollection}</span
+    >
+  </div>
+</main>
+
+<script>
+  import { mountCollectionPointerLabel } from './controls';
+  import { mountScroll } from './scroll';
+
+  const sequence = document.querySelector<HTMLElement>(
+    '[data-collection-sequence]',
+  );
+  const stage = sequence?.querySelector<HTMLElement>('[data-collection-stage]');
+  if (sequence && stage) {
+    mountCollectionPointerLabel(stage);
+    mountScroll(sequence, stage);
+  }
+</script>

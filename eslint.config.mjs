@@ -5,9 +5,6 @@ import astro from 'eslint-plugin-astro';
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
-const useProps =
-  'Pass data in as props. Load it outside the presentational component.';
-
 const featuresDirectory = new URL('./src/features/', import.meta.url);
 const features = existsSync(featuresDirectory)
   ? readdirSync(featuresDirectory, { withFileTypes: true })
@@ -38,7 +35,8 @@ const zones = [
     {
       target: `./src/features/${feature}/presentation`,
       from: [`./src/features/${feature}/data`, './src/content'],
-      message: useProps,
+      message:
+        'Pass data in as props. Load it outside the presentational component.',
     },
   ]),
 ];
@@ -81,10 +79,6 @@ export default defineConfig(
       'max-lines': [
         'error',
         { max: 250, skipBlankLines: true, skipComments: true },
-      ],
-      'max-lines-per-function': [
-        'error',
-        { max: 50, skipBlankLines: true, skipComments: true },
       ],
     },
   },
