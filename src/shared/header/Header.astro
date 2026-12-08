@@ -1,0 +1,34 @@
+---
+import './header.css';
+
+const isGallery = Astro.url.pathname.replace(/\/$/, '') === '/gallery';
+const profiles = [
+  { label: 'GitHub', url: 'https://github.com/imkln' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/imkln' },
+];
+---
+
+<header class="header">
+  <nav>
+    <span>About</span>
+    <a href="/gallery/" aria-current={isGallery ? 'page' : undefined}
+      >Photography</a
+    >
+    <span>Blog</span>
+  </nav>
+  <nav>
+    {
+      profiles.map(({ label, url }) => (
+        <a
+          class="external"
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {label}
+          <span aria-hidden="true">↗</span>
+        </a>
+      ))
+    }
+  </nav>
+</header>

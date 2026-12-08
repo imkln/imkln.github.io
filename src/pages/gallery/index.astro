@@ -1,0 +1,19 @@
+---
+import { getGalleryPhotos } from '../../features/gallery/data/photos';
+import Gallery from '../../features/gallery/presentation/Gallery.astro';
+import Header from '../../shared/header/Header.astro';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Photography</title>
+  </head>
+  <body>
+    <Gallery photos={getGalleryPhotos()}>
+      <Header slot="header" />
+    </Gallery>
+  </body>
+</html>

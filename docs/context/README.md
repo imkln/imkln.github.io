@@ -1,6 +1,6 @@
-# Development context
+# Project context
 
-| If asked to… | Start here |
+| Task | Context |
 | --- | --- |
-| Add, rename, reorder, or replace a photography collection | [Collection content](collections/content.md) |
-| Adjust a cover title, transition, pointer label, or return behavior | [Collection presentation](collections/presentation.md) |
+| Add or replace a gallery photo | [Gallery content](gallery/content.md) |
+| Change gallery motion, layout, or header | [Gallery presentation](gallery/presentation.md) |

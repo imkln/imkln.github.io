@@ -1,16 +1,9 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import astro from 'eslint-plugin-astro';
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
-
-const featuresDirectory = new URL('./src/features/', import.meta.url);
-const features = existsSync(featuresDirectory)
-  ? readdirSync(featuresDirectory, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-  : [];
 
 const zones = [
   {
@@ -24,21 +17,25 @@ const zones = [
     from: './src/features',
     message: 'Move the code you need into shared/ and import it from there.',
   },
-  ...features.flatMap((feature) => [
-    {
-      target: `./src/features/${feature}`,
-      from: './src/features',
-      except: [`./${feature}`],
-      message:
-        'Move code used by both features into shared/ and import it from there.',
-    },
-    {
-      target: `./src/features/${feature}/presentation`,
-      from: [`./src/features/${feature}/data`, './src/content'],
-      message:
-        'Pass data in as props. Load it outside the presentational component.',
-    },
-  ]),
+  ...readdirSync(new URL('./src/features/', import.meta.url), {
+    withFileTypes: true,
+  })
+    .filter((entry) => entry.isDirectory())
+    .flatMap(({ name: feature }) => [
+      {
+        target: `./src/features/${feature}`,
+        from: './src/features',
+        except: [`./${feature}`],
+        message:
+          'Move code used by both features into shared/ and import it from there.',
+      },
+      {
+        target: `./src/features/${feature}/presentation`,
+        from: [`./src/features/${feature}/data`, './src/assets'],
+        message:
+          'Pass data in as props. Load it outside the presentational component.',
+      },
+    ]),
 ];
 
 export default defineConfig(
@@ -128,18 +125,6 @@ export default defineConfig(
     files: ['src/**/*.{astro,js,ts}'],
     ignores: ['src/features/*/data/**'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [
-            {
-              name: 'astro:content',
-              message:
-                'Move the content lookup into the feature’s data/ folder.',
-            },
-          ],
-        },
-      ],
       'no-restricted-globals': [
         'error',
         {

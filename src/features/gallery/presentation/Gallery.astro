@@ -1,0 +1,33 @@
+---
+import type { ImageMetadata } from 'astro';
+import './gallery.css';
+
+interface Props {
+  photos: readonly ImageMetadata[];
+}
+
+const { photos } = Astro.props;
+---
+
+<main class="gallery">
+  <slot name="header" />
+  <div class="gallery-viewport">
+    <div class="gallery-plane" inert></div>
+  </div>
+  <div class="gallery-preview" hidden>
+    <img />
+  </div>
+  <template>
+    {
+      photos.map(({ src, width, height }) => (
+        <img src={src} width={width} height={height} />
+      ))
+    }
+  </template>
+</main>
+
+<script>
+  import { mountGallery } from './gallery';
+  const gallery = document.querySelector<HTMLElement>('.gallery');
+  if (gallery) mountGallery(gallery);
+</script>

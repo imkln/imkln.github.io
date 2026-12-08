@@ -12,6 +12,6 @@ export default defineConfig({
   webServer: {
     command:
       'bun run build && bun --bun astro preview --host 127.0.0.1 --port 4321',
-    url: `${baseURL}/collections/`,
+    url: `${baseURL}/gallery/`,
   },
 });
