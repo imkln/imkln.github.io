@@ -3,6 +3,7 @@ import './header.css';
 
 const isAbout = Astro.url.pathname === '/';
 const isGallery = Astro.url.pathname.replace(/\/$/, '') === '/gallery';
+const isBlog = Astro.url.pathname.replace(/\/$/, '') === '/blog';
 const profiles = [
   { label: 'GitHub', url: 'https://github.com/imkln' },
   { label: 'LinkedIn', url: 'https://www.linkedin.com/in/imkln' },
@@ -15,7 +16,7 @@ const profiles = [
     <a href="/gallery/" aria-current={isGallery ? 'page' : undefined}
       >Photography</a
     >
-    <span>Blog</span>
+    <a href="/blog/" aria-current={isBlog ? 'page' : undefined}>Blog</a>
   </nav>
   <nav>
     {

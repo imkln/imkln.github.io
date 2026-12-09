@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+  background: #fff;
+}
+
+.blog {
+  padding: calc(65px + clamp(38px, 8dvh, 92px)) clamp(12px, 1.65vw, 25px) 0;
+}
+
+.blog p {
+  max-width: 37ch;
+  margin: 0;
+  color: #141411;
+  font-family: Geist, Arial, sans-serif;
+  font-size: clamp(21px, 3.1vw, 48px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.047em;
+}
