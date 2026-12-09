@@ -1,6 +1,7 @@
 ---
 import './header.css';
 
+const isAbout = Astro.url.pathname === '/';
 const isGallery = Astro.url.pathname.replace(/\/$/, '') === '/gallery';
 const profiles = [
   { label: 'GitHub', url: 'https://github.com/imkln' },
@@ -10,7 +11,7 @@ const profiles = [
 
 <header class="header">
   <nav>
-    <span>About</span>
+    <a href="/" aria-current={isAbout ? 'page' : undefined}>About</a>
     <a href="/gallery/" aria-current={isGallery ? 'page' : undefined}
       >Photography</a
     >

@@ -1,0 +1,19 @@
+---
+import './about.css';
+---
+
+<main class="about">
+  <p class="intro">
+    I’m a software engineer. I build web interfaces, the services behind them,
+    and tools for the people who maintain them.
+  </p>
+  <div class="wordmark">
+    <h1>Kalen Iommazzo</h1>
+  </div>
+</main>
+
+<script>
+  import { mountAbout } from './about';
+  const about = document.querySelector<HTMLElement>('.about');
+  if (about) mountAbout(about);
+</script>

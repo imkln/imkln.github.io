@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@500;600&display=swap');
 
 .header {
   position: absolute;
@@ -12,7 +12,7 @@
     sans-serif;
   mix-blend-mode: difference;
   pointer-events: none;
-  transition: transform 420ms cubic-bezier(0.24, 0.78, 0.24, 1);
+  transition: transform 420ms ease-in-out;
 }
 .header nav {
   display: grid;

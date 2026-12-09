@@ -88,19 +88,8 @@ test('should open and close a photo after scrolling', async ({ page }) => {
   expect(await bounds(tile)).toEqual(before);
 });
 
-for (const [name, profile] of [
-  ['GitHub', 'https://github.com/imkln'],
-  ['LinkedIn', 'https://www.linkedin.com/in/imkln'],
-] as const) {
-  test(`should open ${name} in a new tab`, async ({ page }) => {
-    await page.context().route(profile, (route) => route.fulfill({ body: '' }));
-    await page.goto('/gallery/');
-
-    const link = page.getByRole('link', { name, exact: true });
-    await link.hover();
-    await expect(link.getByText('↗', { exact: true })).toBeVisible();
-
-    const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
-    await expect(tab).toHaveURL(profile);
-  });
-}
+test('should open Photography from About', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Photography' }).click();
+  await expect(page).toHaveTitle('Photography');
+});

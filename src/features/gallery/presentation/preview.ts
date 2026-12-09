@@ -1,8 +1,6 @@
 import { previewDuration, tileTransform } from './motion';
 import type { Tile } from './motion';
 
-const easing = 'cubic-bezier(.55,0,.45,1)';
-
 interface PreviewOptions {
   reducedMotion: MediaQueryList;
   sweep: (leaving: boolean, opener: Tile) => void;
@@ -36,7 +34,7 @@ export function bindPreview(
       const start = tileTransform(bounds, photo.getBoundingClientRect());
       zoom = photo.animate([{ transform: start }, { transform: 'none' }], {
         duration: previewDuration,
-        easing,
+        easing: 'ease-in-out',
         fill: 'both',
       });
     }
@@ -56,7 +54,7 @@ export function bindPreview(
       );
       zoom = photo.animate([{ transform }, { transform: end }], {
         duration: previewDuration,
-        easing,
+        easing: 'ease-in-out',
         fill: 'both',
       });
       await zoom.finished.catch(() => undefined);

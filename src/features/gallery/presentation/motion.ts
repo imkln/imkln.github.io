@@ -28,9 +28,7 @@ export function sweep(
     options: {
       duration,
       delay: Math.min(maxRowDelay, row * 29),
-      easing: leaving
-        ? 'cubic-bezier(.37,.04,.68,.67)'
-        : 'cubic-bezier(.2,.57,.3,1)',
+      easing: 'ease-in-out',
       fill: 'both',
     } satisfies KeyframeAnimationOptions,
   };
