@@ -1,36 +1,45 @@
 ---
 import './header.css';
 
-const isAbout = Astro.url.pathname === '/';
-const isGallery = Astro.url.pathname.replace(/\/$/, '') === '/gallery';
-const isBlog = Astro.url.pathname.replace(/\/$/, '') === '/blog';
-const profiles = [
-  { label: 'GitHub', url: 'https://github.com/imkln' },
-  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/imkln' },
+const path = Astro.url.pathname.replace(/\/$/, '');
+const groups = [
+  {
+    external: false,
+    links: [
+      { label: 'About', href: '/' },
+      { label: 'Photography', href: '/gallery/' },
+      { label: 'Blog', href: '/blog/' },
+    ],
+  },
+  {
+    external: true,
+    links: [
+      { label: 'GitHub', href: 'https://github.com/imkln' },
+      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/imkln' },
+    ],
+  },
 ];
 ---
 
 <header class="header">
-  <nav>
-    <a href="/" aria-current={isAbout ? 'page' : undefined}>About</a>
-    <a href="/gallery/" aria-current={isGallery ? 'page' : undefined}
-      >Photography</a
-    >
-    <a href="/blog/" aria-current={isBlog ? 'page' : undefined}>Blog</a>
-  </nav>
-  <nav>
-    {
-      profiles.map(({ label, url }) => (
-        <a
-          class="external"
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {label}
-          <span aria-hidden="true">↗</span>
-        </a>
-      ))
-    }
-  </nav>
+  {
+    groups.map(({ external, links }) => (
+      <nav>
+        {links.map(({ label, href }) => (
+          <a
+            href={href}
+            aria-current={path === href.replace(/\/$/, '') ? 'page' : undefined}
+            target={external ? '_blank' : undefined}
+            rel={external ? 'noopener noreferrer' : undefined}
+          >
+            <span class="header-label">{label}</span>
+            <span class="header-label-hover" aria-hidden="true">
+              {label}
+              {external && <span class="header-arrow">↗</span>}
+            </span>
+          </a>
+        ))}
+      </nav>
+    ))
+  }
 </header>
