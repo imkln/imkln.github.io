@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import '../../shared/styles/reveal.css';
 import './gallery.css';
 
 interface Props {
@@ -12,10 +13,10 @@ const { photos } = Astro.props;
 <main class="gallery">
   <slot name="header" />
   <div class="gallery-viewport">
-    <div class="gallery-plane" inert></div>
+    <div class="gallery-plane"></div>
   </div>
   <div class="gallery-preview" hidden>
-    <img />
+    <div class="gallery-preview-frame"></div>
   </div>
   <template>
     {

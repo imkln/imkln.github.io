@@ -2,5 +2,5 @@
 
 | Task | Context |
 | --- | --- |
-| Add or replace a gallery photo | [Gallery content](gallery/content.md) |
-| Change gallery motion, layout, or header | [Gallery presentation](gallery/presentation.md) |
+| Edit the home page intro, layout, or reveal | [About and home](about/README.md) |
+| Add gallery photos or change layout and motion | [Gallery](gallery/README.md) |

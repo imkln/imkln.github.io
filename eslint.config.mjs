@@ -21,21 +21,13 @@ const zones = [
     withFileTypes: true,
   })
     .filter((entry) => entry.isDirectory())
-    .flatMap(({ name: feature }) => [
-      {
-        target: `./src/features/${feature}`,
-        from: './src/features',
-        except: [`./${feature}`],
-        message:
-          'Move code used by both features into shared/ and import it from there.',
-      },
-      {
-        target: `./src/features/${feature}/presentation`,
-        from: [`./src/features/${feature}/data`, './src/assets'],
-        message:
-          'Pass data in as props. Load it outside the presentational component.',
-      },
-    ]),
+    .map(({ name: feature }) => ({
+      target: `./src/features/${feature}`,
+      from: './src/features',
+      except: [`./${feature}`],
+      message:
+        'Move code used by both features into shared/ and import it from there.',
+    })),
 ];
 
 export default defineConfig(
@@ -118,28 +110,6 @@ export default defineConfig(
       'import-x/no-restricted-paths': [
         'error',
         { basePath: import.meta.dirname, zones },
-      ],
-    },
-  },
-  {
-    files: ['src/**/*.{astro,js,ts}'],
-    ignores: ['src/features/*/data/**'],
-    rules: {
-      'no-restricted-globals': [
-        'error',
-        {
-          checkGlobalObject: true,
-          globals: [
-            {
-              name: 'fetch',
-              message: 'Move the request into the feature’s data/ folder.',
-            },
-            {
-              name: 'XMLHttpRequest',
-              message: 'Move the request into the feature’s data/ folder.',
-            },
-          ],
-        },
       ],
     },
   },

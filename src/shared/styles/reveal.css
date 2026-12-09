@@ -1,0 +1,18 @@
+.reveal {
+  clip-path: var(--reveal-clip, inset(0));
+}
+
+.reveal > * {
+  animation: reveal-rise 1200ms cubic-bezier(0.16, 1, 0.3, 1)
+    calc(120ms + var(--reveal-index) * 80ms) both;
+}
+
+@keyframes reveal-rise {
+  from {
+    transform: translateY(124%);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}

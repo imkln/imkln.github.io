@@ -1,13 +1,4 @@
-function fitName(heading: HTMLElement, width: number) {
-  heading.style.setProperty('--name-size', '100px');
-  const size = (100 * width) / heading.getBoundingClientRect().width;
-  heading.style.setProperty(
-    '--name-size',
-    `${String(Math.min(size, innerHeight * 0.43))}px`,
-  );
-}
-
-function splitLines(paragraph: HTMLElement, text: string) {
+function revealLines(paragraph: HTMLElement, text: string) {
   const words = text.split(' ').map((value) => {
     const word = document.createElement('span');
     word.textContent = value;
@@ -25,39 +16,38 @@ function splitLines(paragraph: HTMLElement, text: string) {
     rows.set(top, row);
   }
 
-  return [...rows.values()].map((row, index) => {
+  const lines = [...rows.values()].map((row, index) => {
     const line = document.createElement('span');
-    line.className = 'intro-line';
-    line.style.setProperty('--line', String(index));
+    line.className = 'intro-line reveal';
+    line.style.setProperty('--reveal-index', String(index));
     const content = document.createElement('span');
     content.textContent = row.join(' ') + ' ';
     line.append(content);
     return line;
   });
+  paragraph.replaceChildren(...lines);
+  return lines.length;
 }
 
 async function reveal(
   root: HTMLElement,
   paragraph: HTMLElement,
   container: HTMLElement,
-  heading: HTMLElement,
 ) {
   const text = paragraph.textContent.trim().replace(/\s+/g, ' ');
   root.setAttribute('data-preparing', '');
   await document.fonts.ready;
 
-  const lines = splitLines(paragraph, text);
-  function finish() {
-    paragraph.textContent = text;
-    container.classList.remove('reveal');
-  }
-
-  paragraph.replaceChildren(...lines);
-  container.style.setProperty('--line', String(lines.length));
+  const lineCount = revealLines(paragraph, text);
+  container.style.setProperty('--reveal-index', String(lineCount));
   container.classList.add('reveal');
   root.removeAttribute('data-preparing');
-  heading.addEventListener('animationend', finish, { once: true });
-  heading.addEventListener('animationcancel', finish, { once: true });
+  await Promise.allSettled(
+    container.getAnimations({ subtree: true }).map(({ finished }) => finished),
+  );
+  paragraph.textContent = text;
+  container.classList.remove('reveal');
+  container.style.removeProperty('--reveal-index');
 }
 
 export function mountAbout(root: HTMLElement) {
@@ -67,12 +57,17 @@ export function mountAbout(root: HTMLElement) {
   if (!intro || !wordmark || !name) return;
 
   const fit = () => {
-    fitName(name, wordmark.clientWidth);
+    name.style.setProperty('--name-size', '100px');
+    const size =
+      (100 * wordmark.clientWidth) / name.getBoundingClientRect().width;
+    name.style.setProperty(
+      '--name-size',
+      `${String(Math.min(size, innerHeight * 0.43))}px`,
+    );
   };
   fit();
   window.addEventListener('resize', fit);
   void document.fonts.ready.then(fit);
 
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
-    void reveal(root, intro, wordmark, name);
+  void reveal(root, intro, wordmark);
 }

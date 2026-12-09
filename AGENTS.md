@@ -18,9 +18,7 @@ See [README.md](README.md) for setup, build, and test commands.
 ├── src/
 │   ├── pages/                    # Astro routes
 │   ├── features/
-│   │   └── <feature>/
-│   │       ├── data/             # Loads feature data
-│   │       └── presentation/     # Renders data passed in as props
+│   │   └── <feature>/            # Feature components, styles, logic, and data
 │   └── shared/                   # Code used across features
 ├── tests/e2e/                    # Browser tests
 ├── eslint.config.mjs

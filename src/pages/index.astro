@@ -1,17 +1,10 @@
 ---
-import About from '../features/about/presentation/About.astro';
+import About from '../features/about/About.astro';
 import Header from '../shared/header/Header.astro';
+import Page from '../shared/layout/Page.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Kalen Iommazzo</title>
-  </head>
-  <body>
-    <Header />
-    <About />
-  </body>
-</html>
+<Page title="Kalen Iommazzo">
+  <Header />
+  <About />
+</Page>

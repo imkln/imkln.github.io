@@ -23,26 +23,10 @@ async function bounds(element: Locator) {
 
 async function openGallery(page: Page) {
   await page.goto('/gallery/');
-  await expect(page.locator('.gallery-plane')).not.toHaveAttribute('inert');
+  await expect(page.locator('.gallery-tile img').first()).toBeVisible();
 }
 
-test('should move photos up when you scroll down', async ({ page }) => {
-  await openGallery(page);
-  const tile = await visibleTile(page);
-  const before = await bounds(tile);
-  await page.mouse.move(
-    before.x + before.width / 2,
-    before.y + before.height / 2,
-  );
-  await page.mouse.wheel(0, 24);
-
-  await expect
-    .poll(async () => (await bounds(tile)).y)
-    .toBeLessThan(before.y - 10);
-});
-
 test('should move photos when you drag', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGallery(page);
   const tile = await visibleTile(page);
   const before = await bounds(tile);
@@ -61,30 +45,30 @@ test('should move photos when you drag', async ({ page }) => {
 });
 
 test('should open and close a photo after scrolling', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openGallery(page);
-  const original = await visibleTile(page);
-  const originalSource = await original.locator('img').getAttribute('src');
-
-  await page.mouse.move(640, 400);
-  await page.mouse.wheel(4790, 3310);
-  await expect
-    .poll(async () =>
-      (await visibleTile(page)).locator('img').getAttribute('src'),
-    )
-    .not.toBe(originalSource);
-
   const tile = await visibleTile(page);
-  const source = await tile.locator('img').getAttribute('src');
+  const start = await bounds(tile);
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.wheel(0, 24);
+  await expect
+    .poll(async () => (await bounds(tile)).y)
+    .toBeCloseTo(start.y - 24 * 0.76, 1);
+
+  const photo = tile.locator('img');
+  const source = await photo.getAttribute('src');
   const before = await bounds(tile);
-  await tile.click();
+  await photo.click();
 
   const preview = page.locator('.gallery-preview');
   await expect(preview).toBeVisible();
-  await expect(preview.locator('img')).toHaveAttribute('src', source ?? '');
-  await preview.locator('img').click();
+  await expect(async () => {
+    const enlarged = await bounds(tile);
+    expect(enlarged.width).toBeGreaterThan(before.width);
+    expect(enlarged.x + enlarged.width / 2).toBeCloseTo(640, 0);
+  }).toPass();
+  await preview.click();
   await expect(preview).toBeHidden();
-  await expect(tile.locator('img')).toHaveAttribute('src', source ?? '');
+  await expect(photo).toHaveAttribute('src', source ?? '');
   expect(await bounds(tile)).toEqual(before);
 });
 

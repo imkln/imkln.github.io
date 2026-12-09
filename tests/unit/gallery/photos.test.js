@@ -1,7 +1,7 @@
 import { expect, it } from 'bun:test';
-import { getGalleryPhotos } from '../../../src/features/gallery/data/photos';
+import { getGalleryPhotos } from '../../../src/features/gallery/photos';
 
-it('should sort photos by filename', () => {
+it('should show photos in filename order', () => {
   const photo = (src) => ({ src, width: 1280, height: 720, format: 'jpg' });
   const images = {
     '/src/assets/gallery/z-lake.jpg': photo('/assets/last.jpg'),

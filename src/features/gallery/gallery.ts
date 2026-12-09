@@ -1,8 +1,12 @@
-import { moveTile, photoEdge, previewSlideDuration } from './motion';
-import type { Tile } from './motion';
 import { bindPan } from './pan';
 import { bindPreview } from './preview';
 import { galleryLayout, gridPhotoIndex, wrap } from './layout';
+
+interface Tile {
+  element: HTMLElement;
+  photo: HTMLImageElement;
+  index: number;
+}
 
 export function mountGallery(root: HTMLElement) {
   const elements = {
@@ -23,7 +27,6 @@ export function mountGallery(root: HTMLElement) {
   const photos = [...template.content.querySelectorAll('img')];
   if (!photos.length) return;
 
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const ratios = photos.map(({ width, height }) => width / height);
   const tiles: Tile[] = [];
   let grid: ReturnType<typeof galleryLayout> | undefined;
@@ -33,9 +36,7 @@ export function mountGallery(root: HTMLElement) {
   const position = { x: 0, y: 0 };
   const target = { x: 0, y: 0 };
 
-  const openPreview = bindPreview(preview, {
-    reducedMotion,
-    sweep,
+  const openPreview = bindPreview(preview, plane, {
     onClose: layout,
   });
 
@@ -49,16 +50,15 @@ export function mountGallery(root: HTMLElement) {
     element.append(photo);
     plane.append(element);
 
-    const tile: Tile = { element, photo, index: -1, row: 0 };
+    const tile: Tile = { element, photo, index: -1 };
     element.addEventListener('click', () => {
-      const source = photos[tile.index];
-      if (!source || plane.inert || !preview.hidden) return;
+      const ratio = ratios[tile.index];
+      if (!ratio || !preview.hidden) return;
 
       cancelAnimationFrame(frame);
       frame = previousTime = 0;
       Object.assign(target, position);
-      plane.style.removeProperty('--photo-edge');
-      openPreview(tile, source);
+      openPreview(tile.element, ratio);
     });
 
     return tile;
@@ -92,7 +92,6 @@ export function mountGallery(root: HTMLElement) {
       const left =
         column * columnSpacing - position.x + (columnSpacing - width) / 2;
       const top = row * rowSpacing - position.y + (rowSpacing - height) / 2;
-      tile.row = Math.max(0, row - firstRow - 1);
       tile.element.style.transform = `translate(${String(left)}px,${String(top)}px)`;
       const changed = tile.index !== index;
       if (resized || changed) {
@@ -130,41 +129,51 @@ export function mountGallery(root: HTMLElement) {
     position.x += dx;
     position.y += dy;
 
-    if (
-      reducedMotion.matches ||
-      Math.hypot(target.x - position.x, target.y - position.y) < 0.35
-    ) {
+    if (Math.hypot(target.x - position.x, target.y - position.y) < 0.35) {
       Object.assign(position, target);
       frame = previousTime = 0;
-      plane.style.removeProperty('--photo-edge');
     } else {
-      plane.style.setProperty(
-        '--photo-edge',
-        photoEdge((dx * 16) / elapsed, (dy * 16) / elapsed),
-      );
       frame = requestAnimationFrame(animate);
     }
     render();
   }
 
   function move(dx: number, dy: number) {
-    if (plane.inert || !preview.hidden) return;
+    if (!plane.hasAttribute('data-ready') || !preview.hidden) return;
     target.x += dx;
     target.y += dy;
     if (!frame) frame = requestAnimationFrame(animate);
   }
 
-  function sweep(leaving: boolean, opener?: Tile) {
-    plane.hidden = leaving && reducedMotion.matches;
-    if (reducedMotion.matches) {
-      for (const tile of tiles) tile.animation?.cancel();
-      return;
+  async function revealGrid() {
+    const entering: HTMLElement[] = [];
+    if (grid) {
+      const area = viewport.getBoundingClientRect();
+      for (const { element } of tiles) {
+        const { top, right, bottom, left, height } =
+          element.getBoundingClientRect();
+        if (
+          right <= area.left ||
+          left >= area.right ||
+          bottom <= area.top ||
+          top >= area.bottom
+        )
+          continue;
+
+        const row = Math.floor((top + height / 2 - area.top) / grid.rowSpacing);
+        element.style.setProperty('--reveal-index', String(Math.max(0, row)));
+        element.classList.add('reveal');
+        entering.push(element);
+      }
     }
 
-    const area = viewport.getBoundingClientRect();
-    const duration = opener ? previewSlideDuration : undefined;
-    for (const tile of tiles) {
-      if (tile !== opener) moveTile(tile, area, leaving, duration);
+    plane.setAttribute('data-ready', '');
+    await Promise.allSettled(
+      plane.getAnimations({ subtree: true }).map(({ finished }) => finished),
+    );
+    for (const element of entering) {
+      element.classList.remove('reveal');
+      element.style.removeProperty('--reveal-index');
     }
   }
 
@@ -174,16 +183,7 @@ export function mountGallery(root: HTMLElement) {
   }).observe(viewport);
 
   layout();
-  void Promise.all(
-    tiles.map(({ photo }) => photo.decode().catch(() => undefined)),
-  ).then(async () => {
-    sweep(false);
-    plane.setAttribute('data-ready', '');
-    await Promise.all(
-      tiles.flatMap(({ animation }) =>
-        animation ? [animation.finished.catch(() => undefined)] : [],
-      ),
-    );
-    plane.inert = false;
-  });
+  void Promise.allSettled(tiles.map(({ photo }) => photo.decode())).then(
+    revealGrid,
+  );
 }

@@ -1,19 +1,12 @@
 ---
-import '../../features/blog/presentation/blog.css';
+import '../../features/blog/blog.css';
 import Header from '../../shared/header/Header.astro';
+import Page from '../../shared/layout/Page.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Blog</title>
-  </head>
-  <body>
-    <Header />
-    <main class="blog">
-      <p>Coming soon.</p>
-    </main>
-  </body>
-</html>
+<Page title="Blog">
+  <Header />
+  <main class="blog">
+    <p>Coming soon.</p>
+  </main>
+</Page>

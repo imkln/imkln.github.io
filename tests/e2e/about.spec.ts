@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('should show the name and intro on About', async ({ page }) => {
+test('should show the intro and name on About', async ({ page }) => {
   await page.goto('/');
 
   await expect(
