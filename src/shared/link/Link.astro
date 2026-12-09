@@ -1,0 +1,26 @@
+---
+import './link.css';
+
+interface Props {
+  href: string;
+  label: string;
+  external?: boolean;
+  current?: boolean;
+}
+
+const { href, label, external = false, current = false } = Astro.props;
+---
+
+<a
+  class="site-link"
+  href={href}
+  aria-current={current ? 'page' : undefined}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}
+>
+  <span class="link-label">{label}</span>
+  <span class="link-label-hover" aria-hidden="true">
+    {label}
+    {external && <span class="link-arrow">↗</span>}
+  </span>
+</a>

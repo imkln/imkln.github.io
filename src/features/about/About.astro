@@ -1,13 +1,27 @@
 ---
+import resume from '../../assets/about/resume.pdf?url';
 import '../../shared/styles/reveal.css';
+import Link from '../../shared/link/Link.astro';
 import './about.css';
 ---
 
 <main class="about">
-  <p class="intro">
-    I’m a software engineer. I build web interfaces, the services behind them,
-    and tools for the people who maintain them.
-  </p>
+  <div class="about-copy">
+    <p class="intro">
+      I’m a full-stack engineer focused on backend and infrastructure with 5+
+      years of experience building SaaS products. My background includes working
+      on distributed, event-driven systems and leading projects from design to
+      launch.
+    </p>
+    <p class="personal">
+      Take a look at my photos on the Photography page or visit GitHub to see
+      what I’m working on.
+    </p>
+    <div class="about-links">
+      <Link href={resume} label="Resume" external />
+      <Link href="mailto:kaleniomm1@gmail.com" label="Contact me" external />
+    </div>
+  </div>
   <div class="wordmark">
     <h1>Kalen Iommazzo</h1>
   </div>

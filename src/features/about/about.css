@@ -11,19 +11,30 @@
   font-family: Geist, Arial, sans-serif;
 }
 
-.about .intro {
+.about .intro,
+.about .personal {
   max-width: 37ch;
-  margin: 0 0 46px;
+  margin: 0 0 1em;
+}
+
+.about-copy {
+  padding-bottom: 46px;
   font-size: clamp(21px, 3.1vw, 48px);
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.047em;
 }
 
+.about-links {
+  display: flex;
+  gap: 1em;
+}
+
 .about h1 {
   box-sizing: border-box;
   width: max-content;
   margin: 0;
+  margin-inline-start: -0.07em;
   padding: 0 0.08em 0.1em 0;
   font-size: var(--name-size, 12vw);
   font-weight: 600;
@@ -32,8 +43,8 @@
   white-space: nowrap;
 }
 
-.about .intro .intro-line,
-.about .intro .intro-line > span {
+.about .intro-line,
+.about .intro-line > span {
   display: block;
 }
 

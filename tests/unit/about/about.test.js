@@ -3,23 +3,27 @@ import { mountAbout } from '../../../src/features/about/about';
 import { Element, box, browser } from '../dom';
 
 function about() {
-  const intro = Object.assign(new Element(), {
-    textContent: '  I build\nweb tools.  ',
-    replaceChildren(...children) {
-      this.children = children;
-      this.textContent = children
-        .map((child) =>
-          typeof child === 'string'
-            ? child
-            : (child.children[0]?.textContent ?? child.textContent),
-        )
-        .join('');
-    },
-  });
+  const paragraph = (textContent) =>
+    Object.assign(new Element(), {
+      textContent,
+      replaceChildren(...children) {
+        this.children = children;
+        this.textContent = children
+          .map((child) =>
+            typeof child === 'string'
+              ? child
+              : (child.children[0]?.textContent ?? child.textContent),
+          )
+          .join('');
+      },
+    });
+  const intro = paragraph('  I build\nweb tools.  ');
+  const personal = paragraph('I take photos.');
   const name = Object.assign(new Element(), {
     getBoundingClientRect: () => box(0, 0, 200, 100),
   });
   const animation = Promise.withResolvers();
+  const links = Object.assign(new Element(), { getAnimations: () => [] });
   const wordmark = Object.assign(new Element(), {
     clientWidth: 600,
     querySelector: () => name,
@@ -37,14 +41,15 @@ function about() {
     },
   });
   const root = new Element();
+  root.querySelectorAll = () => [intro, personal];
   root.querySelector = (selector) =>
-    ({ '.intro': intro, '.wordmark': wordmark })[selector];
+    ({ '.about-links': links, '.wordmark': wordmark })[selector];
   mountAbout(root);
-  return { intro, name, wordmark, window, animation };
+  return { intro, personal, name, links, wordmark, window, animation };
 }
 
-it('should show the intro line by line, then show the name', async () => {
-  const { intro, wordmark, animation } = about();
+it('should reveal the paragraphs, links, and name in order', async () => {
+  const { intro, personal, links, wordmark, animation } = about();
   await Promise.resolve();
 
   expect(
@@ -53,11 +58,14 @@ it('should show the intro line by line, then show the name', async () => {
   expect(
     intro.children.map((line) => line.style.get('--reveal-index')),
   ).toEqual(['0', '1']);
-  expect(wordmark.style.get('--reveal-index')).toBe('2');
+  expect(personal.children[0].style.get('--reveal-index')).toBe('2');
+  expect(links.style.get('--reveal-index')).toBe('3');
+  expect(wordmark.style.get('--reveal-index')).toBe('4');
 
   animation.resolve();
   await new Promise(queueMicrotask);
   expect(intro.textContent).toBe('I build web tools.');
+  expect(personal.textContent).toBe('I take photos.');
   expect(wordmark.classList.has('reveal')).toBe(false);
 });
 

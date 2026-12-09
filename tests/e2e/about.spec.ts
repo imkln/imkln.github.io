@@ -6,11 +6,31 @@ test('should show the intro and name on About', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Kalen Iommazzo' }),
   ).toBeVisible();
-  await expect(page.getByText(/I’m a software engineer/)).toBeVisible();
+  await expect(page.getByText(/I’m a full-stack engineer/)).toBeVisible();
+  await expect(
+    page.getByText(/Take a look at my photos on the Photography page/),
+  ).toBeVisible();
   await expect(page.getByRole('link', { name: 'About' })).toHaveAttribute(
     'aria-current',
     'page',
   );
+});
+
+test('should offer the resume and a way to get in touch', async ({ page }) => {
+  await page.goto('/');
+
+  const resume = page.getByRole('link', { name: 'Resume', exact: true });
+  await expect(resume).toBeVisible();
+  await expect(resume).toHaveAttribute('target', '_blank');
+  const pdf = await page.request.get(
+    (await resume.getAttribute('href')) ?? '/',
+  );
+  expect(pdf.ok()).toBe(true);
+  expect(pdf.headers()['content-type']).toContain('application/pdf');
+
+  const contact = page.getByRole('link', { name: 'Contact me', exact: true });
+  await expect(contact).toBeVisible();
+  await expect(contact).toHaveAttribute('href', 'mailto:kaleniomm1@gmail.com');
 });
 
 test('should open About from Photography', async ({ page }) => {
