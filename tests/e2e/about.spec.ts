@@ -40,7 +40,7 @@ test('should open About from Photography', async ({ page }) => {
 });
 
 for (const [name, profile] of [
-  ['GitHub', 'https://github.com/imkln'],
+  ['GitHub', 'https://github.com/imkln/imkln.github.io'],
   ['LinkedIn', 'https://www.linkedin.com/in/imkln'],
 ] as const) {
   test(`should open ${name} in a new tab`, async ({ page }) => {
