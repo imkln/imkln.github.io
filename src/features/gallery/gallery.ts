@@ -36,8 +36,13 @@ export function mountGallery(root: HTMLElement) {
   const position = { x: 0, y: 0 };
   const target = { x: 0, y: 0 };
 
+  let restorePhoto: (() => void) | undefined;
   const openPreview = bindPreview(preview, plane, {
-    onClose: layout,
+    onClose() {
+      restorePhoto?.();
+      restorePhoto = undefined;
+      layout();
+    },
   });
 
   function createTile(): Tile {
@@ -53,12 +58,38 @@ export function mountGallery(root: HTMLElement) {
     const tile: Tile = { element, photo, index: -1 };
     element.addEventListener('click', () => {
       const ratio = ratios[tile.index];
-      if (!ratio || !preview.hidden) return;
+      const source = photos[tile.index];
+      if (!ratio || !source || !preview.hidden) return;
 
       cancelAnimationFrame(frame);
       frame = previousTime = 0;
       Object.assign(target, position);
-      openPreview(tile.element, ratio);
+      openPreview(element, ratio);
+
+      const zoomSource = source.dataset.zoom;
+      if (!zoomSource) return;
+
+      const fullSize = new Image();
+      fullSize.draggable = false;
+      fullSize.src = zoomSource;
+      element.setAttribute('data-zoom', 'loading');
+      const restore = () => {
+        element.removeAttribute('data-zoom');
+        fullSize.replaceWith(photo);
+      };
+      restorePhoto = restore;
+      void fullSize
+        .decode()
+        .then(
+          () => fullSize,
+          () => undefined,
+        )
+        .then((image) => {
+          if (restorePhoto !== restore) return;
+          if (image && !preview.hasAttribute('data-closing'))
+            photo.replaceWith(image);
+          element.setAttribute('data-zoom', 'open');
+        });
     });
 
     return tile;

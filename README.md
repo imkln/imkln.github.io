@@ -1,11 +1,17 @@
 # Portfolio
 
-A personal site for photography and professional work.
+My software engineering portfolio and photography gallery.
+
+## Run locally
+
+```sh
+bun install --frozen-lockfile
+bun --bun astro dev
+```
 
 ## Build and test
 
 ```sh
-bun install --frozen-lockfile
 bun run build                          # Lint, check formatting and types, build dist/
 bun run test                           # Unit tests
 bun --bun playwright install chromium  # Browser setup

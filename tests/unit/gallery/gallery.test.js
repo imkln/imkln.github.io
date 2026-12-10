@@ -4,6 +4,8 @@ import { Element, box, browser } from '../dom';
 
 function gallery({ photoCount = 7 } = {}) {
   const decoded = Promise.withResolvers();
+  const zoomDecoded = Promise.withResolvers();
+  const loadZoom = mock(() => zoomDecoded.promise);
   const revealed = Promise.withResolvers();
   const zoom = Promise.withResolvers();
   const frame = Object.assign(new Element(), {
@@ -31,6 +33,7 @@ function gallery({ photoCount = 7 } = {}) {
   });
   const photos = Array.from({ length: photoCount }, (_, index) => ({
     src: `/${index}.jpg`,
+    dataset: { zoom: `/${index}-zoom.webp` },
     width: index % 2 ? 300 : 400,
     height: 300,
   }));
@@ -66,8 +69,18 @@ function gallery({ photoCount = 7 } = {}) {
         }),
     },
     Image: class {
+      replaceWith(image) {
+        if (!this.parent) return;
+        const { children } = this.parent;
+        children[children.indexOf(this)] = image;
+        image.parent = this.parent;
+        this.parent = undefined;
+      }
+
       decode() {
-        return decoded.promise;
+        return this.src.endsWith('-zoom.webp')
+          ? loadZoom(this.src)
+          : decoded.promise;
       }
     },
     ResizeObserver: class {
@@ -97,6 +110,8 @@ function gallery({ photoCount = 7 } = {}) {
     plane,
     preview,
     decoded,
+    zoomDecoded,
+    loadZoom,
     revealed,
     zoom,
     resize(width) {
@@ -226,4 +241,35 @@ it('should show an empty gallery when there are no photos', () => {
   scroll(20, 20);
   expect(plane.children).toHaveLength(0);
   expect(step()).toBe(false);
+});
+
+it('should load the full-size image when you zoom in', async () => {
+  const { plane, preview, decoded, revealed, zoom, zoomDecoded, loadZoom } =
+    gallery();
+  decoded.resolve();
+  revealed.resolve();
+  await new Promise(queueMicrotask);
+
+  const tile = plane.children[0];
+  const photo = tile.children[0];
+  const original = photo.src;
+  const fullSize = original.replace('.jpg', '-zoom.webp');
+  expect(loadZoom).not.toHaveBeenCalled();
+
+  tile.dispatchEvent(new Event('click'));
+  expect(preview.hidden).toBe(false);
+  plane.children[1].dispatchEvent(new Event('click'));
+  expect(loadZoom.mock.calls).toEqual([[fullSize]]);
+  expect(photo.src).toBe(original);
+  zoomDecoded.resolve();
+  await new Promise(queueMicrotask);
+  expect(preview.hidden).toBe(false);
+  expect(tile.children[0].src).toBe(fullSize);
+
+  preview.dispatchEvent(new Event('click'));
+  expect(tile.children[0].src).toBe(fullSize);
+  zoom.resolve();
+  await new Promise(queueMicrotask);
+  expect(tile.children[0]).toBe(photo);
+  expect(tile.children[0].src).toBe(original);
 });

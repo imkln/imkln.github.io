@@ -18,9 +18,27 @@ const { href, label, external = false, current = false } = Astro.props;
   target={external ? '_blank' : undefined}
   rel={external ? 'noopener noreferrer' : undefined}
 >
-  <span class="link-label">{label}</span>
-  <span class="link-label-hover" aria-hidden="true">
+  <span class="link-label">
     {label}
-    {external && <span class="link-arrow">↗</span>}
+    {
+      external && (
+        <svg
+          class="link-arrow"
+          viewBox="0 0 16 16"
+          width="1em"
+          height="1em"
+          aria-hidden="true"
+        >
+          <path
+            d="M4 12 12 4M6 4h6v6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+      )
+    }
   </span>
 </a>

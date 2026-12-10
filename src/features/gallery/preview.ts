@@ -51,12 +51,19 @@ export function bindPreview(
     photo = tile.getBoundingClientRect();
     frame.style.setProperty('--photo-ratio', String(ratio));
     preview.hidden = false;
+    preview.setAttribute('data-opening', '');
 
     zoom = plane.animate(zoomFrames(photo), {
       duration: 750,
       easing: 'ease-in-out',
       fill: 'both',
     });
+    void zoom.finished.then(
+      () => {
+        preview.removeAttribute('data-opening');
+      },
+      () => undefined,
+    );
   };
 
   window.addEventListener('resize', () => {
@@ -72,6 +79,7 @@ export function bindPreview(
     if (!zoom || preview.hasAttribute('data-closing')) return;
 
     preview.setAttribute('data-closing', '');
+    preview.removeAttribute('data-opening');
     zoom.reverse();
     void zoom.finished
       .catch(() => undefined)

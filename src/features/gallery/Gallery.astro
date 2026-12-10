@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import '../../shared/styles/reveal.css';
 import './gallery.css';
 
@@ -8,6 +9,21 @@ interface Props {
 }
 
 const { photos } = Astro.props;
+const variants = await Promise.all(
+  photos.map(async (photo) => {
+    const resize = (longEdge: number, quality: number) =>
+      getImage({
+        src: photo,
+        width: longEdge,
+        height: longEdge,
+        fit: 'contain',
+        format: 'webp',
+        quality,
+      });
+    const [grid, zoom] = await Promise.all([resize(640, 80), resize(2560, 90)]);
+    return { photo, grid: grid.src, zoom: zoom.src };
+  }),
+);
 ---
 
 <main class="gallery">
@@ -20,8 +36,13 @@ const { photos } = Astro.props;
   </div>
   <template>
     {
-      photos.map(({ src, width, height }) => (
-        <img src={src} width={width} height={height} />
+      variants.map(({ photo, grid, zoom }) => (
+        <img
+          src={grid}
+          data-zoom={zoom}
+          width={photo.width}
+          height={photo.height}
+        />
       ))
     }
   </template>

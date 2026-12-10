@@ -1,6 +1,6 @@
 # Portfolio
 
-A small, frontend-only portfolio with an interactive photography map and a separate Work section.
+A small, frontend-only software engineering portfolio with a photography gallery and a blog.
 
 - **Stack** — Astro, TypeScript, and Bun. ESLint and Prettier for checks, and Playwright for browser tests.
 - **Deployment** — Publish the static `dist/` build to GitHub Pages after the build and browser checks pass. Deployment is planned.

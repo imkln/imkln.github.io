@@ -46,6 +46,13 @@
   top: 0;
   left: 0;
   pointer-events: none;
+  transition: filter 240ms ease-in-out;
+}
+
+.gallery-tile[data-zoom='loading'],
+.gallery:has(.gallery-preview:is([data-opening], [data-closing]))
+  .gallery-tile[data-zoom] {
+  filter: blur(2px);
 }
 
 .gallery-tile img {

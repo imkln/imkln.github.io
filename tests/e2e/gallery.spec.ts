@@ -26,6 +26,21 @@ async function openGallery(page: Page) {
   await expect(page.locator('.gallery-tile img').first()).toBeVisible();
 }
 
+test('should use low-res images in the grid', async ({ page }) => {
+  await openGallery(page);
+  const tile = await visibleTile(page);
+  const photo = tile.locator('img');
+  await expect
+    .poll(() =>
+      photo.evaluate((element) => {
+        if (!(element instanceof HTMLImageElement)) return false;
+        const longEdge = Math.max(element.naturalWidth, element.naturalHeight);
+        return longEdge > 0 && longEdge <= 640;
+      }),
+    )
+    .toBe(true);
+});
+
 test('should move photos when you drag', async ({ page }) => {
   await openGallery(page);
   const tile = await visibleTile(page);

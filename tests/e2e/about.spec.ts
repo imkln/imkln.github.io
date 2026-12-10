@@ -49,7 +49,7 @@ for (const [name, profile] of [
 
     const link = page.getByRole('link', { name, exact: true });
     await link.hover();
-    await expect(link.getByText('↗', { exact: true })).toBeVisible();
+    await expect(link.locator('.link-arrow')).toBeVisible();
 
     const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
     await expect(tab).toHaveURL(profile);
