@@ -1,3 +1,4 @@
+/** Lets you pan the image grid by dragging, swiping, or scrolling. */
 export function bindPan(
   viewport: HTMLElement,
   move: (x: number, y: number, smoothingMs?: number) => void,
@@ -10,7 +11,7 @@ export function bindPan(
 
   let drag: PointerEvent | undefined;
   let moved = false;
-  let stopped = false;
+  let stoppedPan = false;
   let vx = 0;
   let vy = 0;
 
@@ -19,8 +20,9 @@ export function bindPan(
 
     drag = event;
     moved = false;
-    stopped = event.pointerType === 'touch' && stop();
-    vx = vy = 0;
+    stoppedPan = event.pointerType === 'touch' && stop();
+    vx = 0;
+    vy = 0;
   });
 
   viewport.addEventListener('pointermove', (event) => {
@@ -28,9 +30,10 @@ export function bindPan(
 
     const x = drag.clientX - event.clientX;
     const y = drag.clientY - event.clientY;
-    if (!moved && Math.hypot(x, y) < dragThreshold) return;
 
     if (!moved) {
+      if (Math.hypot(x, y) < dragThreshold) return;
+
       viewport.setPointerCapture(event.pointerId);
       viewport.setAttribute('data-dragging', '');
       moved = true;
@@ -48,14 +51,14 @@ export function bindPan(
     drag = event;
   });
 
+  /** Ends the drag and keeps the grid moving after a fast swipe. */
   function release(event: PointerEvent) {
     if (!drag || drag.pointerId !== event.pointerId) return;
 
-    if (
-      event.type === 'pointerup' &&
-      event.timeStamp - drag.timeStamp < swipeTimeoutMs &&
-      Math.hypot(vx, vy) > minSwipeSpeed
-    ) {
+    const pause = event.timeStamp - drag.timeStamp;
+    const speed = Math.hypot(vx, vy);
+
+    if (event.type === 'pointerup' && pause < swipeTimeoutMs && speed > minSwipeSpeed) {
       move(vx * coastMs, vy * coastMs, coastMs);
     }
 
@@ -71,15 +74,13 @@ export function bindPan(
   viewport.addEventListener('pointerleave', (event) => {
     if (!moved) release(event);
   });
-
   viewport.addEventListener(
     'click',
     (event) => {
-      if (event.detail && (moved || stopped)) event.stopPropagation();
+      if (event.detail && (moved || stoppedPan)) event.stopPropagation();
     },
     { capture: true },
   );
-
   viewport.addEventListener(
     'wheel',
     (event) => {
@@ -87,11 +88,11 @@ export function bindPan(
 
       event.preventDefault();
 
-      let unit = 1;
-      if (event.deltaMode === 1) unit = 16;
-      if (event.deltaMode === 2) unit = viewport.clientHeight;
+      let pixelsPerUnit = 1;
+      if (event.deltaMode === 1) pixelsPerUnit = 16;
+      if (event.deltaMode === 2) pixelsPerUnit = viewport.clientHeight;
 
-      const speed = unit * 0.76;
+      const speed = pixelsPerUnit * 0.76;
       move(event.deltaX * speed, event.deltaY * speed);
     },
     { passive: false },

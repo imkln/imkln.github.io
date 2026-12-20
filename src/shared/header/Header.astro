@@ -6,45 +6,16 @@ import './header.css';
 <header class="header">
   <div class="mobile-bar">
     Kalen Iommazzo
-    <button aria-label="Open navigation" aria-expanded="false">☰</button>
+    <button aria-expanded="false">☰</button>
   </div>
 
-  <nav aria-label="Navigation">
+  <nav>
     <Link label="About" href="/" />
     <Link label="Photography" href="/gallery/" />
     <Link label="Blog" href="/blog/" />
-    <Link
-      label="GitHub"
-      href="https://github.com/imkln/imkln.github.io"
-      external
-    />
+    <Link label="GitHub" href="https://github.com/imkln/imkln.github.io" external />
     <Link label="LinkedIn" href="https://www.linkedin.com/in/imkln" external />
   </nav>
 </header>
 
-<script>
-  const button =
-    document.querySelector<HTMLButtonElement>('.mobile-bar button')!;
-
-  function setOpen(open: boolean) {
-    button.ariaExpanded = String(open);
-    button.ariaLabel = open ? 'Close navigation' : 'Open navigation';
-    button.textContent = open ? '×' : '☰';
-  }
-
-  button.onclick = () => setOpen(button.ariaExpanded !== 'true');
-
-  document.querySelector('.header nav')?.addEventListener('click', (event) => {
-    if (event.target instanceof Element && event.target.closest('a'))
-      setOpen(false);
-  });
-
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && button.ariaExpanded === 'true') {
-      setOpen(false);
-      button.focus();
-    }
-  });
-
-  window.matchMedia('(max-width: 640px)').onchange = () => setOpen(false);
-</script>
+<script src="./header.ts"></script>

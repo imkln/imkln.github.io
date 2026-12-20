@@ -10,16 +10,10 @@ async function bounds(element: Locator) {
 async function visibleTile(page: Page) {
   const tiles = page.locator('.gallery-tile');
   const index = await tiles.evaluateAll((elements) => {
-    const header =
-      document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
+    const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0;
     return elements.findIndex((element) => {
       const { top, right, bottom, left } = element.getBoundingClientRect();
-      return (
-        top >= header &&
-        left >= 0 &&
-        right <= innerWidth &&
-        bottom <= innerHeight
-      );
+      return top >= header && left >= 0 && right <= innerWidth && bottom <= innerHeight;
     });
   });
   if (index < 0) throw new Error('Expected a photo inside the viewport');
@@ -27,9 +21,7 @@ async function visibleTile(page: Page) {
 }
 
 async function longEdge(photo: Locator) {
-  return photo.evaluate((image: HTMLImageElement) =>
-    Math.max(image.naturalWidth, image.naturalHeight),
-  );
+  return photo.evaluate((image: HTMLImageElement) => Math.max(image.naturalWidth, image.naturalHeight));
 }
 
 test.beforeEach(async ({ page }) => {
@@ -43,14 +35,15 @@ test.describe('Panning', () => {
     const tile = await visibleTile(page);
     const { x, y, width, height } = await bounds(tile);
 
-    await page.mouse.move(x + width / 2, y + height / 2);
+    const centerX = x + width / 2;
+    const centerY = y + height / 2;
+
+    await page.mouse.move(centerX, centerY);
     await page.mouse.down();
-    await page.mouse.move(x + width / 2 + 40, y + height / 2, { steps: 5 });
+    await page.mouse.move(centerX + 40, centerY, { steps: 5 });
     await page.mouse.up();
 
-    await expect
-      .poll(async () => (await bounds(tile)).x)
-      .toBeGreaterThan(x + 20);
+    await expect.poll(async () => (await bounds(tile)).x).toBeGreaterThan(x + 20);
     await expect(page.locator('.gallery-preview')).toBeHidden();
   });
 
@@ -71,9 +64,7 @@ test.describe('Panning', () => {
         const before = await bounds(tile);
 
         await page.mouse.wheel(dx, dy);
-        await expect
-          .poll(async () => (await bounds(tile))[axis])
-          .not.toBe(before[axis]);
+        await expect.poll(async () => (await bounds(tile))[axis]).not.toBe(before[axis]);
         await page.clock.runFor(1600);
 
         const photo = (await visibleTile(page)).locator('img');
@@ -82,46 +73,33 @@ test.describe('Panning', () => {
     }
   });
 
-  test('follows the finger and keeps moving after a swipe', async ({
-    page,
-    hasTouch,
-  }) => {
+  test('follows the finger and keeps moving after a swipe', async ({ page, hasTouch }) => {
     test.skip(!hasTouch);
     const tile = await visibleTile(page);
     const { x, y, width, height } = await bounds(tile);
     const session = await page.context().newCDPSession(page);
 
-    const start = { x: x + width / 2, y: y + height / 2 };
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchStart',
-      touchPoints: [start],
-    });
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ ...start, x: start.x - 30 }],
-    });
-    await expect
-      .poll(async () => (await bounds(tile)).x, { intervals: [10] })
-      .toBeCloseTo(x - 30, 0);
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchMove',
-      touchPoints: [{ ...start, x: start.x - 50 }],
-    });
-    await session.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
-    });
+    const startX = x + width / 2;
+    const startY = y + height / 2;
 
+    function touch(type: 'touchStart' | 'touchMove' | 'touchEnd', distance = 0) {
+      const touchPoints = type === 'touchEnd' ? [] : [{ x: startX - distance, y: startY }];
+      return session.send('Input.dispatchTouchEvent', { type, touchPoints });
+    }
+
+    await touch('touchStart');
+    await touch('touchMove', 30);
+    await expect.poll(async () => (await bounds(tile)).x, { intervals: [10] }).toBeCloseTo(x - 30, 0);
+
+    await touch('touchMove', 50);
+    await touch('touchEnd');
     await expect.poll(async () => (await bounds(tile)).x).toBeLessThan(x - 60);
     await expect(page.locator('.gallery-preview')).toBeHidden();
   });
 });
 
 test.describe('Photo preview', () => {
-  test('opens the full-size photo and returns to the same spot when closed', async ({
-    page,
-    hasTouch,
-  }) => {
+  test('opens the full-size photo and returns to the same spot when closed', async ({ page, hasTouch }) => {
     if (!hasTouch) {
       await page.clock.install();
       await page.mouse.move(200, 300);
@@ -139,8 +117,7 @@ test.describe('Photo preview', () => {
       .locator('template')
       .evaluate(
         (template: HTMLTemplateElement, src) =>
-          template.content.querySelector<HTMLImageElement>(`img[src="${src}"]`)
-            ?.dataset.zoom,
+          template.content.querySelector<HTMLImageElement>(`img[src="${src}"]`)?.dataset.zoom,
         thumbnail,
       );
     if (!fullSize) throw new Error('Missing full-size photo');
@@ -155,9 +132,7 @@ test.describe('Photo preview', () => {
     await expect(preview).toBeVisible();
     await expect(photo).toHaveAttribute('src', fullSize);
     await expect.poll(() => longEdge(photo)).toBeGreaterThan(size);
-    await expect
-      .poll(async () => (await bounds(tile)).width)
-      .toBeGreaterThan(before.width);
+    await expect.poll(async () => (await bounds(tile)).width).toBeGreaterThan(before.width);
 
     await preview.click();
     await expect(preview).toBeHidden();
@@ -165,9 +140,7 @@ test.describe('Photo preview', () => {
     expect(await bounds(tile)).toEqual(before);
   });
 
-  test('keeps the photo centered when the window is resized', async ({
-    page,
-  }) => {
+  test('keeps the photo centered when the window is resized', async ({ page }) => {
     const tile = await visibleTile(page);
     await tile.locator('img').click();
     await page.setViewportSize({ width: 800, height: 600 });

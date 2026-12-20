@@ -27,30 +27,31 @@
 
 .link-arrow {
   flex: none;
+  fill: none;
+  stroke: currentColor;
   color: var(--link-hover-color, #fff);
+  opacity: 0;
+  transition: opacity 260ms ease-in-out;
 }
 
-.link-arrow path {
-  stroke-opacity: 0;
-  transition: stroke-opacity 260ms ease-in-out;
-}
+.site-link:is(:hover, :focus-visible, :active) {
+  &::before {
+    clip-path: inset(0);
+  }
 
-.site-link:is(:hover, :focus-visible, :active)::before {
-  clip-path: inset(0);
-}
+  .link-label {
+    color: var(--link-hover-color, #fff);
+  }
 
-.site-link:is(:hover, :focus-visible, :active) .link-label {
-  color: var(--link-hover-color, #fff);
-}
-
-.site-link:is(:hover, :focus-visible, :active) .link-arrow path {
-  stroke-opacity: 1;
+  .link-arrow {
+    opacity: 1;
+  }
 }
 
 @media (hover: none), (pointer: coarse) {
   .site-link::before,
   .link-label,
-  .link-arrow path {
+  .link-arrow {
     transition: none;
   }
 }

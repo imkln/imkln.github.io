@@ -7,34 +7,16 @@ interface Props {
   external?: boolean;
 }
 
-const { href, label, external = false } = Astro.props;
+const { href, label, external } = Astro.props;
 ---
 
-<a
-  class="site-link"
-  href={href}
-  target={external ? '_blank' : undefined}
-  rel={external ? 'noopener noreferrer' : undefined}
->
+<a class="site-link" href={href} target={external ? '_blank' : null} rel={external ? 'noopener noreferrer' : null}>
   <span class="link-label">
     {label}
     {
       external && (
-        <svg
-          class="link-arrow"
-          viewBox="0 0 16 16"
-          width="1em"
-          height="1em"
-          aria-hidden="true"
-        >
-          <path
-            d="M4 12 12 4M6 4h6v6"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
+        <svg class="link-arrow" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
+          <path d="M4 12 12 4M6 4h6v6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
         </svg>
       )
     }

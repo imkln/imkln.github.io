@@ -11,7 +11,8 @@
 @media (width > 640px) {
   .header {
     --link-hover-color: #000;
-    inset: clamp(8px, 1.25vw, 15px) clamp(8px, 1.25vw, 15px) auto;
+    inset: clamp(8px, 1.25vw, 15px);
+    bottom: auto;
     color: white;
     mix-blend-mode: difference;
     pointer-events: none;
@@ -71,7 +72,7 @@
 
   .header:has([aria-expanded='true']) {
     position: fixed;
-    bottom: 0;
+    inset: 0;
     overflow: auto;
 
     & + main,

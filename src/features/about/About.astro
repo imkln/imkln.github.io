@@ -7,21 +7,20 @@ import './about.css';
 
 <main class="about">
   <div class="about-copy">
-    <p class="intro">
-      I’m a full-stack engineer focused on backend and infrastructure with 5+
-      years of experience building SaaS products. My background includes working
-      on distributed, event-driven systems and leading projects from design to
+    <p>
+      I’m a full-stack engineer focused on backend and infrastructure with 5+ years of experience building SaaS
+      products. My background includes working on distributed, event-driven systems and leading projects from design to
       launch.
     </p>
-    <p class="personal">
-      Take a look at my photos on the Photography page or visit GitHub to see
-      what I’m working on.
-    </p>
+
+    <p>Take a look at my photos on the Photography page or visit GitHub to see what I’m working on.</p>
+
     <div class="about-links">
       <Link href={resume} label="Resume" external />
       <Link href="mailto:kaleniomm1@gmail.com" label="Contact me" external />
     </div>
   </div>
+
   <div class="wordmark">
     <h1>Kalen Iommazzo</h1>
   </div>
@@ -29,6 +28,6 @@ import './about.css';
 
 <script>
   import { mountAbout } from './about';
-  const about = document.querySelector<HTMLElement>('.about');
-  if (about) mountAbout(about);
+
+  void mountAbout(document.querySelector<HTMLElement>('.about')!);
 </script>

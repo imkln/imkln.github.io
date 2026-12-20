@@ -3,14 +3,14 @@
   isolation: isolate;
   overflow: hidden;
   background: #fff;
-  color: #141411;
-  font:
-    500 13px/1.25 'Geist',
-    sans-serif;
 }
 
 .gallery:has(.gallery-preview:not([hidden], [data-closing])) .header {
   transform: translateY(calc(-100% - 20px));
+}
+
+.gallery:has(.gallery-preview[data-closing]) .header {
+  transition-duration: 750ms;
 }
 
 .gallery-viewport {
@@ -26,19 +26,18 @@
   cursor: grabbing;
 }
 
-.gallery-plane {
+.gallery-plane,
+.gallery-preview {
   position: absolute;
   inset: 0;
-  visibility: hidden;
+}
+
+.gallery-plane {
   transform-origin: 0 0;
 }
 
-.gallery-plane[data-ready] {
-  visibility: visible;
-}
-
-.gallery:has(.gallery-preview[data-closing]) .header {
-  transition-duration: 750ms;
+.gallery-plane:not([data-ready]) {
+  visibility: hidden;
 }
 
 .gallery-tile {
@@ -50,8 +49,7 @@
 }
 
 .gallery-tile[data-zoom='loading'],
-.gallery:has(.gallery-preview:is([data-opening], [data-closing]))
-  .gallery-tile[data-zoom] {
+.gallery:has(.gallery-preview:is([data-opening], [data-closing])) .gallery-tile[data-zoom] {
   filter: blur(2px);
 }
 
@@ -65,9 +63,7 @@
 }
 
 .gallery-preview {
-  position: absolute;
   z-index: 3;
-  inset: 0;
   cursor: zoom-out;
 }
 
@@ -78,9 +74,6 @@
 
 .gallery-preview-frame {
   --gutter: clamp(12px, 2vw, 24px);
-  width: min(
-    calc(100vw - 2 * var(--gutter)),
-    calc((100dvh - 2 * var(--gutter)) * var(--photo-ratio))
-  );
+  width: min(calc(100vw - 2 * var(--gutter)), calc((100dvh - 2 * var(--gutter)) * var(--photo-ratio)));
   aspect-ratio: var(--photo-ratio);
 }

@@ -5,9 +5,9 @@ import { Element, box, browser } from '../dom';
 async function gallery({ photoCount = 11, revealing = false } = {}) {
   const zoomDecoded = Promise.withResolvers();
   const loadZoom = mock(() => zoomDecoded.promise);
-  const revealed = Promise.withResolvers();
-  if (!revealing) revealed.resolve();
+  const animations = revealing ? [{ finished: Promise.withResolvers().promise }] : [];
   const zoom = Promise.withResolvers();
+
   const frame = new Element();
   frame.getBoundingClientRect = () => box(100, 80, 440, 330);
 
@@ -18,38 +18,40 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
       return box(0, 0, this.clientWidth, this.clientHeight);
     },
   });
+
   const plane = Object.assign(new Element(), {
-    getAnimations: () => [{ finished: revealed.promise }],
+    getAnimations: () => animations,
     animate: () => ({
       reverse() {},
       cancel() {},
       finished: zoom.promise,
     }),
   });
+
   const preview = Object.assign(new Element(), {
     hidden: true,
     querySelector: () => frame,
     getBoundingClientRect: () => viewport.getBoundingClientRect(),
   });
+
   const photos = Array.from({ length: photoCount }, (_, index) => ({
-    src: `/${index}.jpg`,
-    dataset: { zoom: `/${index}-zoom.webp` },
+    src: `/${index}.webp`,
+    dataset: { zoom: `/${index}.jpg` },
     width: index % 2 ? 300 : 400,
     height: 300,
   }));
-  const template = { content: { querySelectorAll: () => photos } };
-  const root = {
-    querySelector: (selector) =>
-      ({
-        '.gallery-viewport': viewport,
-        '.gallery-plane': plane,
-        '.gallery-preview': preview,
-        template,
-      })[selector],
+
+  const elements = {
+    '.gallery-viewport': viewport,
+    '.gallery-plane': plane,
+    '.gallery-preview': preview,
+    template: { content: { querySelectorAll: () => photos } },
   };
+
   let resize;
   let pending;
   let time = 0;
+
   browser({
     window: new EventTarget(),
     document: {
@@ -68,9 +70,7 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
       }
 
       decode() {
-        return this.src.endsWith('-zoom.webp')
-          ? loadZoom(this.src)
-          : Promise.resolve();
+        return this.src.endsWith('.jpg') ? loadZoom(this.src) : Promise.resolve();
       }
     },
     ResizeObserver: class {
@@ -87,7 +87,8 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
       pending = undefined;
     },
   });
-  mountGallery(root);
+
+  mountGallery({ querySelector: (selector) => elements[selector] });
 
   await new Promise(queueMicrotask);
 
@@ -107,9 +108,7 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
       resize();
     },
     scroll(deltaX, deltaY) {
-      viewport.dispatchEvent(
-        Object.assign(new Event('wheel'), { deltaMode: 0, deltaX, deltaY }),
-      );
+      viewport.dispatchEvent(Object.assign(new Event('wheel'), { deltaMode: 0, deltaX, deltaY }));
 
       for (let frame = 0; pending && frame < 100; frame++) {
         const draw = pending;
@@ -133,9 +132,7 @@ describe('Photo grid', () => {
     ]) {
       scroll(x, y);
       expect(sources()).not.toEqual(original);
-      expect(plane.children.every((tile, index) => tile === tiles[index])).toBe(
-        true,
-      );
+      expect(plane.children.every((tile, index) => tile === tiles[index])).toBe(true);
 
       scroll(-x, -y);
       expect(sources()).toEqual(original);
@@ -182,7 +179,7 @@ describe('Photo preview', () => {
     const { plane, close, zoomDecoded, loadZoom } = await gallery();
     const tile = plane.children[0];
     const photo = tile.children[0];
-    const fullSize = photo.src.replace('.jpg', '-zoom.webp');
+    const fullSize = photo.src.replace('.webp', '.jpg');
     expect(loadZoom).not.toHaveBeenCalled();
 
     tile.dispatchEvent(new Event('click'));

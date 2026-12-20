@@ -1,8 +1,5 @@
 import { expect, it, mock } from 'bun:test';
-import {
-  bindPreview,
-  cameraGeometry,
-} from '../../../src/features/gallery/preview';
+import { bindPreview, cameraGeometry } from '../../../src/features/gallery/preview';
 import { Element, box, browser } from '../dom';
 
 it('fits the whole photo in the center of the preview', () => {

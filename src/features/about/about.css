@@ -11,8 +11,7 @@
   font-family: Geist, Arial, sans-serif;
 }
 
-.about .intro,
-.about .personal {
+.about p {
   max-width: 37ch;
   margin: 0 0 1em;
 }
@@ -33,10 +32,9 @@
 .about h1 {
   box-sizing: border-box;
   width: max-content;
-  margin: 0;
-  margin-inline-start: -0.07em;
+  margin: 0 0 0 -0.07em;
   padding: 0 0.08em 0.1em 0;
-  font-size: var(--name-size, 12vw);
+  font-size: 12vw;
   font-weight: 600;
   line-height: 0.78;
   letter-spacing: -0.092em;

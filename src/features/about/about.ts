@@ -1,5 +1,7 @@
-function revealLines(paragraph: HTMLElement, text: string, offset: number) {
-  const words = text.split(' ').map((value) => {
+/** Splits the intro into lines so each line can animate separately. */
+function splitLines(paragraph: HTMLParagraphElement) {
+  const text = paragraph.textContent.trim();
+  const words = text.split(/\s+/).map((value) => {
     const word = document.createElement('span');
     word.textContent = value + ' ';
     return word;
@@ -7,96 +9,70 @@ function revealLines(paragraph: HTMLElement, text: string, offset: number) {
 
   paragraph.replaceChildren(...words);
 
-  const rows = new Map<number, string[]>();
-
+  const rows = new Map<number, string>();
   for (const word of words) {
     const top = word.offsetTop;
-    const row = rows.get(top) ?? [];
-    row.push(word.textContent);
-    rows.set(top, row);
+    rows.set(top, (rows.get(top) ?? '') + word.textContent);
   }
 
-  const lines = [...rows.values()].map((row, index) => {
+  const lines = [...rows.values()].map((row) => {
     const line = document.createElement('span');
-    line.className = 'intro-line reveal';
-    line.style.setProperty('--reveal-index', String(offset + index));
+    line.className = 'intro-line';
 
     const content = document.createElement('span');
-    content.textContent = row.join('');
+    content.textContent = row;
     line.append(content);
-
     return line;
   });
 
   paragraph.replaceChildren(...lines);
-
-  return lines.length;
 }
 
-async function reveal(
-  root: HTMLElement,
-  paragraphs: readonly HTMLElement[],
-  trailingRows: readonly HTMLElement[],
-) {
-  root.setAttribute('data-preparing', '');
-  await document.fonts.ready;
+/** Animates the intro, links, and name in sequence. */
+async function reveal(root: HTMLElement) {
+  const paragraphs = root.querySelectorAll('p');
+  paragraphs.forEach(splitLines);
 
-  let lineCount = 0;
-  const originals = paragraphs.map((paragraph) => {
-    const text = paragraph.textContent.trim().replace(/\s+/g, ' ');
-    lineCount += revealLines(paragraph, text, lineCount);
-
-    return { paragraph, text };
-  });
-
-  trailingRows.forEach((row, index) => {
-    row.style.setProperty('--reveal-index', String(lineCount + index));
+  const rows = root.querySelectorAll<HTMLElement>('.intro-line, .about-links, .wordmark');
+  rows.forEach((row, index) => {
+    row.style.setProperty('--reveal-index', String(index));
     row.classList.add('reveal');
   });
 
   root.removeAttribute('data-preparing');
 
-  await Promise.allSettled(
-    trailingRows
-      .flatMap((row) => row.getAnimations({ subtree: true }))
-      .map(({ finished }) => finished),
-  );
+  const animations = root.getAnimations({ subtree: true });
+  await Promise.allSettled(animations.map(({ finished }) => finished));
 
-  for (const { paragraph, text } of originals) paragraph.textContent = text;
-
-  for (const row of trailingRows) {
+  for (const row of rows) {
     row.classList.remove('reveal');
     row.style.removeProperty('--reveal-index');
   }
+
+  for (const paragraph of paragraphs) {
+    paragraph.textContent = paragraph.textContent.trim();
+  }
 }
 
-export function mountAbout(root: HTMLElement) {
-  const paragraphs = [
-    ...root.querySelectorAll<HTMLElement>('.intro, .personal'),
-  ];
-  const links = root.querySelector<HTMLElement>('.about-links');
-  const wordmark = root.querySelector<HTMLElement>('.wordmark');
-  const name = wordmark?.querySelector('h1');
+/** Waits for the fonts to load before adjusting the text and starting the animation. */
+export async function mountAbout(root: HTMLElement) {
+  const name = root.querySelector('h1') as HTMLHeadingElement;
 
-  if (!links || !wordmark || !name) return;
+  /** Adjusts the font size so the name fits the screen. */
+  function fitName() {
+    const width = name.parentElement?.clientWidth;
+    if (!width) return;
 
-  const fit = () => {
-    if (wordmark.clientWidth === 0) return;
+    name.style.fontSize = '100px';
+    const scale = width / name.getBoundingClientRect().width;
+    const size = Math.min(100 * scale, innerHeight * 0.43);
+    name.style.fontSize = String(size) + 'px';
+  }
 
-    name.style.setProperty('--name-size', '100px');
+  root.setAttribute('data-preparing', '');
+  await document.fonts.ready;
 
-    const size =
-      (100 * wordmark.clientWidth) / name.getBoundingClientRect().width;
-
-    name.style.setProperty(
-      '--name-size',
-      `${String(Math.min(size, innerHeight * 0.43))}px`,
-    );
-  };
-
-  fit();
-  window.addEventListener('resize', fit);
-  void document.fonts.ready.then(fit);
-
-  void reveal(root, paragraphs, [links, wordmark]);
+  fitName();
+  window.addEventListener('resize', fitName);
+  await reveal(root);
 }

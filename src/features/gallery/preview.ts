@@ -1,46 +1,29 @@
+/** Calculates how far to move and zoom the grid to fit the photo in the preview. */
 export function cameraGeometry(photo: DOMRect, frame: DOMRect, area: DOMRect) {
-  const scale = Math.min(
-    frame.width / photo.width,
-    frame.height / photo.height,
-  );
+  const scale = Math.min(frame.width / photo.width, frame.height / photo.height);
+
+  const photoX = photo.left - area.left + photo.width / 2;
+  const photoY = photo.top - area.top + photo.height / 2;
+  const frameX = frame.left - area.left + frame.width / 2;
+  const frameY = frame.top - area.top + frame.height / 2;
 
   return {
-    x:
-      frame.left +
-      frame.width / 2 -
-      area.left -
-      (photo.left + photo.width / 2 - area.left) * scale,
-    y:
-      frame.top +
-      frame.height / 2 -
-      area.top -
-      (photo.top + photo.height / 2 - area.top) * scale,
+    x: frameX - photoX * scale,
+    y: frameY - photoY * scale,
     scale,
   };
 }
 
-interface PreviewOptions {
-  onClose: () => void;
-}
-
-export function bindPreview(
-  preview: HTMLElement,
-  plane: HTMLElement,
-  { onClose }: PreviewOptions,
-) {
-  const frame = preview.querySelector<HTMLElement>('.gallery-preview-frame');
-  if (!frame) throw new Error('Missing gallery preview frame');
+/** Sets up the image preview and returns the function that opens it. */
+export function bindPreview(preview: HTMLElement, plane: HTMLElement, { onClose }: { onClose: () => void }) {
+  const frame = preview.querySelector('.gallery-preview-frame') as HTMLElement;
 
   let photo: DOMRect | undefined;
   let zoom: Animation | undefined;
-
   let restorePhoto: (() => void) | undefined;
 
-  async function loadFullSize(
-    tile: HTMLElement,
-    thumbnail: HTMLImageElement,
-    src: string,
-  ) {
+  /** Replaces the thumbnail only if the full image loads while its preview is open. */
+  async function loadFullSize(tile: HTMLElement, thumbnail: HTMLImageElement, src: string) {
     const image = new Image();
     image.draggable = false;
     image.src = src;
@@ -55,39 +38,27 @@ export function bindPreview(
     try {
       await image.decode();
     } catch {
-      // Keep the thumbnail if the full-size image fails.
       if (restorePhoto === restore) tile.removeAttribute('data-zoom');
       return;
     }
 
-    if (restorePhoto !== restore || preview.hasAttribute('data-closing'))
+    if (restorePhoto !== restore || preview.hasAttribute('data-closing')) {
       return;
+    }
 
     thumbnail.replaceWith(image);
     tile.setAttribute('data-zoom', 'open');
   }
 
-  const zoomFrames = (bounds: DOMRect) => {
-    const { x, y, scale } = cameraGeometry(
-      bounds,
-      frame.getBoundingClientRect(),
-      preview.getBoundingClientRect(),
-    );
+  /** Defines the start and end of the zoom for the current window size. */
+  function zoomFrames(bounds: DOMRect) {
+    const { x, y, scale } = cameraGeometry(bounds, frame.getBoundingClientRect(), preview.getBoundingClientRect());
 
-    return [
-      { transform: 'none' },
-      {
-        transform: `translate(${String(x)}px,${String(y)}px) scale(${String(scale)})`,
-      },
-    ];
-  };
+    return [{ transform: 'none' }, { transform: `translate(${String(x)}px,${String(y)}px) scale(${String(scale)})` }];
+  }
 
-  const open = (
-    tile: HTMLElement,
-    ratio: number,
-    thumbnail: HTMLImageElement,
-    src?: string,
-  ) => {
+  /** Zooms in on the selected photo while the full image loads. */
+  function open(tile: HTMLElement, ratio: number, thumbnail: HTMLImageElement, src?: string) {
     photo = tile.getBoundingClientRect();
     frame.style.setProperty('--photo-ratio', String(ratio));
 
@@ -108,16 +79,27 @@ export function bindPreview(
       },
       () => undefined,
     );
-  };
+  }
 
   window.addEventListener('resize', () => {
-    if (
-      photo &&
-      !preview.hasAttribute('data-closing') &&
-      zoom?.effect instanceof KeyframeEffect
-    )
+    if (photo && !preview.hasAttribute('data-closing') && zoom?.effect instanceof KeyframeEffect) {
       zoom.effect.setKeyframes(zoomFrames(photo));
+    }
   });
+
+  /** Returns to the image grid after the preview zooms out. */
+  function finishClose() {
+    zoom?.cancel();
+    zoom = undefined;
+    photo = undefined;
+
+    preview.hidden = true;
+    preview.removeAttribute('data-closing');
+
+    restorePhoto?.();
+    restorePhoto = undefined;
+    onClose();
+  }
 
   preview.addEventListener('click', () => {
     if (!zoom || preview.hasAttribute('data-closing')) return;
@@ -126,20 +108,7 @@ export function bindPreview(
     preview.removeAttribute('data-opening');
 
     zoom.reverse();
-    void zoom.finished
-      .catch(() => undefined)
-      .then(() => {
-        zoom?.cancel();
-        zoom = undefined;
-        photo = undefined;
-
-        preview.hidden = true;
-        preview.removeAttribute('data-closing');
-
-        restorePhoto?.();
-        restorePhoto = undefined;
-        onClose();
-      });
+    void zoom.finished.then(finishClose, finishClose);
   });
 
   return open;

@@ -1,28 +1,23 @@
 import { expect, test } from '@playwright/test';
 
-test('shows the name, intro and links on About', async ({ page, hasTouch }) => {
+test.beforeEach(async ({ page }) => {
   await page.goto('/');
+});
 
+test('shows the name, intro and links on About', async ({ page, hasTouch }) => {
   const header = page.getByRole('banner');
   await expect(header).toBeVisible();
 
   if (hasTouch) {
     await expect(header.getByText('Kalen Iommazzo')).toBeInViewport();
-    await expect(
-      header.getByRole('button', { name: 'Open navigation' }),
-    ).toBeVisible();
+    await expect(header.getByRole('button', { expanded: false })).toBeVisible();
     await expect(page.getByRole('heading')).toBeHidden();
   } else {
-    await expect(
-      page.getByRole('heading', { name: 'Kalen Iommazzo' }),
-    ).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Kalen Iommazzo' })).toBeInViewport();
     await expect(header.getByRole('navigation')).toBeVisible();
   }
 
-  for (const paragraph of [
-    /I’m a full-stack engineer/,
-    /Take a look at my photos/,
-  ]) {
+  for (const paragraph of [/I’m a full-stack engineer/, /Take a look at my photos/]) {
     await expect(page.getByText(paragraph)).toBeInViewport({ ratio: 1 });
   }
 
@@ -31,13 +26,10 @@ test('shows the name, intro and links on About', async ({ page, hasTouch }) => {
 });
 
 test('clicking Resume loads a PDF', async ({ page }) => {
-  await page.goto('/');
-
   const resume = page.getByRole('link', { name: 'Resume' });
   const url = await resume.evaluate((link: HTMLAnchorElement) => link.href);
-  const response = page
-    .context()
-    .waitForEvent('response', (res) => res.url() === url);
+  const response = page.context().waitForEvent('response', (res) => res.url() === url);
+
   await resume.click();
 
   const pdf = await response;
@@ -46,25 +38,18 @@ test('clicking Resume loads a PDF', async ({ page }) => {
 });
 
 test('clicking Contact me uses the correct email address', async ({ page }) => {
-  await page.goto('/');
   const contact = page.getByRole('link', { name: 'Contact me' });
 
-  // Intercept the mail link before the browser opens a mail app.
-  const clicks = await contact.evaluateHandle((link: HTMLAnchorElement) => {
-    const destinations: string[] = [];
-    window.addEventListener(
-      'click',
-      (event) => {
-        if (!event.defaultPrevented && event.composedPath().includes(link)) {
-          destinations.push(link.href);
-          event.preventDefault();
-        }
-      },
-      { once: true },
-    );
-    return destinations;
+  const click = await contact.evaluateHandle((link: HTMLAnchorElement) => {
+    const result = { href: '' };
+    link.addEventListener('click', (event) => {
+      if (!event.defaultPrevented) result.href = link.href;
+      event.preventDefault();
+    });
+
+    return result;
   });
 
   await contact.click();
-  expect(await clicks.jsonValue()).toEqual(['mailto:kaleniomm1@gmail.com']);
+  expect(await click.jsonValue()).toEqual({ href: 'mailto:kaleniomm1@gmail.com' });
 });

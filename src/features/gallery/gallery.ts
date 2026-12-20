@@ -8,48 +8,31 @@ interface Tile {
   index: number;
 }
 
+/** Builds the image grid and sets up panning and image previews. */
 export function mountGallery(root: HTMLElement) {
-  const elements = {
-    viewport: root.querySelector<HTMLElement>('.gallery-viewport'),
-    plane: root.querySelector<HTMLElement>('.gallery-plane'),
-    preview: root.querySelector<HTMLElement>('.gallery-preview'),
-    template: root.querySelector('template'),
-  };
+  const viewport = root.querySelector('.gallery-viewport') as HTMLElement;
+  const plane = root.querySelector('.gallery-plane') as HTMLElement;
+  const preview = root.querySelector('.gallery-preview') as HTMLElement;
+  const template = root.querySelector('template') as HTMLTemplateElement;
 
-  if (
-    !elements.viewport ||
-    !elements.plane ||
-    !elements.preview ||
-    !elements.template
-  )
-    return;
-
-  const { viewport, plane, preview, template } = elements;
   const photos = [...template.content.querySelectorAll('img')];
   if (!photos.length) return;
 
   const ratios = photos.map(({ width, height }) => width / height);
   const tiles: Tile[] = [];
-  let grid: ReturnType<typeof galleryLayout> | undefined;
-
-  let frame = 0;
-  let previousTime = 0;
-  const desktopSmoothing = 112;
-  let smoothingMs = desktopSmoothing;
+  let grid = galleryLayout(viewport.clientWidth, viewport.clientHeight, ratios);
 
   const position = { x: 0, y: 0 };
   const target = { x: 0, y: 0 };
 
-  // Keep panning separate from the plane's zoom animation.
-  const touchGrid =
-    typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches
-      ? document.createElement('div')
-      : null;
+  const defaultSmoothing = 112;
+  let smoothingMs = defaultSmoothing;
+  let frame = 0;
+  let previousTime = 0;
 
-  if (touchGrid) plane.append(touchGrid);
+  const openPreview = bindPreview(preview, plane, { onClose: resize });
 
-  const openPreview = bindPreview(preview, plane, { onClose: layout });
-
+  /** Adds an image to the grid and opens its preview when clicked. */
   function createTile(): Tile {
     const element = document.createElement('div');
     element.className = 'gallery-tile';
@@ -59,7 +42,7 @@ export function mountGallery(root: HTMLElement) {
     photo.alt = '';
 
     element.append(photo);
-    (touchGrid ?? plane).append(element);
+    plane.append(element);
 
     const tile: Tile = { element, photo, index: -1 };
 
@@ -69,21 +52,14 @@ export function mountGallery(root: HTMLElement) {
       if (!ratio || !source || !preview.hidden) return;
 
       stop();
-
       openPreview(element, ratio, photo, source.dataset.zoom);
     });
 
     return tile;
   }
 
-  function placeTile(
-    tile: Tile,
-    column: number,
-    row: number,
-    resized: boolean,
-  ) {
-    if (!grid) return;
-
+  /** Chooses and positions an image in the grid. */
+  function placeTile(tile: Tile, column: number, row: number, resized: boolean) {
     const { sizes, stride, columnSpacing, rowSpacing } = grid;
     const index = gridPhotoIndex(column, row, photos.length, stride);
     const size = sizes[index];
@@ -91,17 +67,17 @@ export function mountGallery(root: HTMLElement) {
     if (!size || !source) return;
 
     const { width, height } = size;
-    const x = touchGrid ? 0 : position.x;
-    const y = touchGrid ? 0 : position.y;
-    const left = column * columnSpacing - x + (columnSpacing - width) / 2;
-    const top = row * rowSpacing - y + (rowSpacing - height) / 2;
-    tile.element.style.transform = `translate(${String(left)}px,${String(top)}px)`;
+    const left = (column + 0.5) * columnSpacing - width / 2 - position.x;
+    const top = (row + 0.5) * rowSpacing - height / 2 - position.y;
+
+    const style = tile.element.style;
+    style.transform = `translate(${String(left)}px,${String(top)}px)`;
 
     const changed = tile.index !== index;
-    if (resized || changed) {
-      tile.element.style.width = `${String(width)}px`;
-      tile.element.style.height = `${String(height)}px`;
-    }
+    if (!resized && !changed) return;
+
+    style.width = String(width) + 'px';
+    style.height = String(height) + 'px';
 
     if (changed) {
       tile.index = index;
@@ -109,27 +85,11 @@ export function mountGallery(root: HTMLElement) {
     }
   }
 
-  function render(resized: boolean) {
-    if (!grid) return;
+  /** Reuses images that move offscreen so you can pan in any direction. */
+  function render(resized = false) {
+    const { columnSpacing, rowSpacing, columns, rows } = grid;
 
-    const { columnSpacing, rowSpacing } = grid;
-
-    if (touchGrid) {
-      // Each row starts the same sequence of photos one stride further along.
-      const row = Math.floor(position.y / rowSpacing);
-      const x = wrap(
-        position.x + row * grid.stride * columnSpacing,
-        photos.length * columnSpacing,
-      );
-      const y = wrap(position.y, rowSpacing);
-
-      touchGrid.style.transform = `translate3d(${String(-x)}px, ${String(-y)}px, 0)`;
-      return;
-    }
-
-    const { columns, rows } = grid;
-    const firstColumn =
-      Math.floor(position.x / columnSpacing) - grid.offscreenColumns;
+    const firstColumn = Math.floor(position.x / columnSpacing) - grid.offscreenColumns;
     const firstRow = Math.floor(position.y / rowSpacing) - 1;
 
     for (let slot = 0; slot < tiles.length; slot++) {
@@ -141,43 +101,37 @@ export function mountGallery(root: HTMLElement) {
     }
   }
 
-  function layout() {
+  /** Fits the image grid to the window unless an image preview is open. */
+  function resize() {
+    if (!preview.hidden) return;
+
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    if (width === grid?.width && height === grid.height) return;
+    if (width === grid.width && height === grid.height) return;
 
     grid = galleryLayout(width, height, ratios);
-    let { columns, rows } = grid;
+    layout();
+  }
 
-    if (touchGrid) {
-      columns = photos.length + Math.ceil(width / grid.columnSpacing);
-      rows = Math.ceil(height / grid.rowSpacing) + 1;
-    }
-
-    const tileCount = columns * rows;
+  /** Adds or removes images to fill the grid. */
+  function layout() {
+    const tileCount = grid.columns * grid.rows;
 
     while (tiles.length < tileCount) tiles.push(createTile());
     while (tiles.length > tileCount) tiles.pop()?.element.remove();
 
-    if (touchGrid) {
-      tiles.forEach((tile, index) => {
-        placeTile(tile, index % columns, Math.floor(index / columns), true);
-      });
-    }
-
     render(true);
   }
 
+  /** Moves the image grid toward the target position. */
   function animate(time: number) {
     if (smoothingMs === 0) {
       frame = 0;
-      render(false);
+      render();
       return;
     }
 
-    const elapsed = previousTime
-      ? Math.max(1, Math.min(32, time - previousTime))
-      : 16;
+    const elapsed = previousTime ? Math.max(1, Math.min(32, time - previousTime)) : 16;
     previousTime = time;
 
     const follow = 1 - Math.exp(-elapsed / smoothingMs);
@@ -191,9 +145,10 @@ export function mountGallery(root: HTMLElement) {
       frame = requestAnimationFrame(animate);
     }
 
-    render(false);
+    render();
   }
 
+  /** Stops the pan at the current position. */
   function stop() {
     if (!frame) return false;
 
@@ -203,7 +158,8 @@ export function mountGallery(root: HTMLElement) {
     return true;
   }
 
-  function move(dx: number, dy: number, smoothing = desktopSmoothing) {
+  /** Adjusts how far to pan. Use zero smoothing for touch input. */
+  function move(dx: number, dy: number, smoothing = defaultSmoothing) {
     if (!plane.hasAttribute('data-ready') || !preview.hidden) return;
 
     target.x += dx;
@@ -215,36 +171,30 @@ export function mountGallery(root: HTMLElement) {
     if (!frame) frame = requestAnimationFrame(animate);
   }
 
+  /** Animates the visible rows when the gallery opens. */
   async function revealGrid() {
+    await Promise.allSettled(tiles.map(({ photo }) => photo.decode()));
+
     const entering: HTMLElement[] = [];
+    const area = viewport.getBoundingClientRect();
 
-    if (grid) {
-      const area = viewport.getBoundingClientRect();
+    for (const { element } of tiles) {
+      const { top, right, bottom, left, height } = element.getBoundingClientRect();
 
-      for (const { element } of tiles) {
-        const { top, right, bottom, left, height } =
-          element.getBoundingClientRect();
-
-        if (
-          right <= area.left ||
-          left >= area.right ||
-          bottom <= area.top ||
-          top >= area.bottom
-        )
-          continue;
-
-        const row = Math.floor((top + height / 2 - area.top) / grid.rowSpacing);
-        element.style.setProperty('--reveal-index', String(Math.max(0, row)));
-        element.classList.add('reveal');
-        entering.push(element);
+      if (right <= area.left || left >= area.right || bottom <= area.top || top >= area.bottom) {
+        continue;
       }
+
+      const row = Math.floor((top + height / 2 - area.top) / grid.rowSpacing);
+      element.style.setProperty('--reveal-index', String(Math.max(0, row)));
+      element.classList.add('reveal');
+      entering.push(element);
     }
 
     plane.setAttribute('data-ready', '');
 
-    await Promise.allSettled(
-      plane.getAnimations({ subtree: true }).map(({ finished }) => finished),
-    );
+    const animations = plane.getAnimations({ subtree: true });
+    await Promise.allSettled(animations.map(({ finished }) => finished));
 
     for (const element of entering) {
       element.classList.remove('reveal');
@@ -253,14 +203,8 @@ export function mountGallery(root: HTMLElement) {
   }
 
   bindPan(viewport, move, stop);
-
-  new ResizeObserver(() => {
-    if (preview.hidden) layout();
-  }).observe(viewport);
+  new ResizeObserver(resize).observe(viewport);
 
   layout();
-
-  void Promise.allSettled(tiles.map(({ photo }) => photo.decode())).then(
-    revealGrid,
-  );
+  void revealGrid();
 }

@@ -2,16 +2,15 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 
 async function openMenu(page: Page) {
-  await page.getByRole('button', { name: 'Open navigation' }).tap();
+  await page.getByRole('button', { expanded: false }).tap();
 }
 
-test.describe('Navigation', () => {
-  test('navigates between About, Photography and Blog', async ({
-    page,
-    hasTouch,
-  }) => {
-    await page.goto('/');
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
 
+test.describe('Navigation', () => {
+  test('navigates between About, Photography and Blog', async ({ page, hasTouch }) => {
     const nav = page.getByRole('navigation');
 
     for (const [name, path] of [
@@ -27,7 +26,6 @@ test.describe('Navigation', () => {
 
   test('opens and closes the mobile menu', async ({ page, hasTouch }) => {
     test.skip(!hasTouch);
-    await page.goto('/');
     const nav = page.getByRole('navigation');
 
     await openMenu(page);
@@ -36,7 +34,7 @@ test.describe('Navigation', () => {
       await expect(nav.getByRole('link', { name })).toBeVisible();
     }
 
-    await page.getByRole('button', { name: 'Close navigation' }).tap();
+    await page.getByRole('button', { expanded: true }).tap();
     await expect(nav).toBeHidden();
   });
 });
@@ -47,10 +45,7 @@ test.describe('External links', () => {
     ['LinkedIn', 'https://www.linkedin.com/in/imkln'],
   ] as const) {
     test(`opens ${name} in a new tab`, async ({ page, hasTouch }) => {
-      await page
-        .context()
-        .route(profile, (route) => route.fulfill({ body: '' }));
-      await page.goto('/');
+      await page.context().route(profile, (route) => route.fulfill({ body: '' }));
       if (hasTouch) await openMenu(page);
 
       const popup = page.waitForEvent('popup');
