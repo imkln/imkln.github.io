@@ -30,8 +30,12 @@
   fill: none;
   stroke: currentColor;
   color: var(--link-hover-color, #fff);
-  opacity: 0;
-  transition: opacity 260ms ease-in-out;
+}
+
+/* Fading the entire SVG can make the arrow shift slightly on hover. */
+.link-arrow path {
+  stroke-opacity: 0;
+  transition: stroke-opacity 260ms ease-in-out;
 }
 
 .site-link:is(:hover, :focus-visible, :active) {
@@ -43,15 +47,15 @@
     color: var(--link-hover-color, #fff);
   }
 
-  .link-arrow {
-    opacity: 1;
+  .link-arrow path {
+    stroke-opacity: 1;
   }
 }
 
 @media (hover: none), (pointer: coarse) {
   .site-link::before,
   .link-label,
-  .link-arrow {
+  .link-arrow path {
     transition: none;
   }
 }
