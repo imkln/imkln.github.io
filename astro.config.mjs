@@ -14,8 +14,7 @@ export default defineConfig({
           });
 
           if (result.error) throw result.error;
-          if (result.status !== 0)
-            throw new Error('Local quality checks failed.');
+          if (result.status !== 0) throw new Error('Local quality checks failed.');
         },
       },
     },

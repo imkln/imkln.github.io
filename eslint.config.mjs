@@ -5,31 +5,6 @@ import astro from 'eslint-plugin-astro';
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 
-const zones = [
-  {
-    target: './src',
-    from: './src/pages',
-    message:
-      'Move the code you need out of pages/ and import it from its new location.',
-  },
-  {
-    target: './src/shared',
-    from: './src/features',
-    message: 'Move the code you need into shared/ and import it from there.',
-  },
-  ...readdirSync(new URL('./src/features/', import.meta.url), {
-    withFileTypes: true,
-  })
-    .filter((entry) => entry.isDirectory())
-    .map(({ name: feature }) => ({
-      target: `./src/features/${feature}`,
-      from: './src/features',
-      except: [`./${feature}`],
-      message:
-        'Move code used by both features into shared/ and import it from there.',
-    })),
-];
-
 export default defineConfig(
   globalIgnores(['.astro/', 'dist/', 'playwright-report/', 'test-results/']),
   {
@@ -54,10 +29,7 @@ export default defineConfig(
     ignores: ['**/*.astro/*.ts'],
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
-      '@typescript-eslint/ban-ts-comment': [
-        'error',
-        { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true },
-      ],
+      '@typescript-eslint/ban-ts-comment': ['error', { 'ts-expect-error': true, 'ts-ignore': true, 'ts-nocheck': true }],
     },
   },
   ...astro.configs.recommended,
@@ -65,10 +37,7 @@ export default defineConfig(
     files: ['src/**/*.{astro,js,ts}'],
     rules: {
       complexity: ['error', 10],
-      'max-lines': [
-        'error',
-        { max: 250, skipBlankLines: true, skipComments: true },
-      ],
+      'max-lines': ['error', { max: 250, skipBlankLines: true, skipComments: true }]
     },
   },
   {
@@ -77,11 +46,7 @@ export default defineConfig(
     rules: {
       '@typescript-eslint/naming-convention': [
         'error',
-        {
-          selector: ['function', 'parameter'],
-          format: ['camelCase'],
-          leadingUnderscore: 'allow',
-        },
+        { selector: ['function', 'parameter'], format: ['camelCase'], leadingUnderscore: 'allow' },
         { selector: 'variable', format: ['camelCase', 'UPPER_CASE'] },
         { selector: 'typeLike', format: ['PascalCase'] },
       ],
@@ -107,10 +72,28 @@ export default defineConfig(
       },
     },
     rules: {
-      'import-x/no-restricted-paths': [
-        'error',
-        { basePath: import.meta.dirname, zones },
-      ],
+      'import-x/no-restricted-paths': ['error', { basePath: import.meta.dirname, [
+        {
+          target: './src',
+          from: './src/pages',
+          message: 'Move the code you need out of pages/ and import it from its new location.',
+        },
+        {
+          target: './src/shared',
+          from: './src/features',
+          message: 'Move the code you need into shared/ and import it from there.',
+        },
+        ...readdirSync(new URL('./src/features/', import.meta.url), {
+          withFileTypes: true,
+        })
+          .filter((entry) => entry.isDirectory())
+          .map(({ name: feature }) => ({
+            target: `./src/features/${feature}`,
+            from: './src/features',
+            except: [`./${feature}`],
+            message: 'Move code used by both features into shared/ and import it from there.',
+          })),
+      ] }],
     },
   },
 );

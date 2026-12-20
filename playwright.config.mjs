@@ -8,14 +8,10 @@ export default defineConfig({
   use: { baseURL, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1280, height: 800 } } },
-    {
-      name: 'mobile',
-      use: { viewport: { width: 375, height: 812 }, hasTouch: true },
-    },
+    { name: 'mobile', use: { viewport: { width: 375, height: 812 }, hasTouch: true } }
   ],
   webServer: {
-    command:
-      'bun run build && bun --bun astro preview --host 127.0.0.1 --port 4321',
-    url: `${baseURL}/gallery/`,
-  },
+    command: 'bun run build && bun --bun astro preview --host 127.0.0.1 --port 4321',
+    url: `${baseURL}/gallery/`
+  }
 });
