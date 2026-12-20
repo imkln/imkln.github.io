@@ -20,13 +20,8 @@ afterEach(() => {
 export class Element extends EventTarget {
   children = [];
   attributes = new Map();
-  classList = Object.assign(new Set(), {
-    remove: (name) => this.classList.delete(name),
-  });
-  style = Object.assign(new Map(), {
-    setProperty: (name, value) => this.style.set(name, value),
-    removeProperty: (name) => this.style.delete(name),
-  });
+  classList = { add() {}, remove() {} };
+  style = { setProperty() {}, removeProperty() {} };
 
   append(child) {
     this.children.push(child);

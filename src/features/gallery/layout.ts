@@ -8,6 +8,7 @@ function isPrime(value: number) {
   for (let divisor = 2; divisor * divisor <= value; divisor++) {
     if (value % divisor === 0) return false;
   }
+
   return value >= 2;
 }
 
@@ -39,6 +40,7 @@ export function gridPhotoIndex(
 
 export function tileSize(rowHeight: number, ratio: number) {
   const height = rowHeight * Math.sqrt(landscapeRatio / ratio);
+
   return { width: height * ratio, height };
 }
 
@@ -49,10 +51,12 @@ export function galleryLayout(
 ) {
   const rowHeight = Math.max(76, Math.min(148, width * 0.137));
   const sizes = ratios.map((ratio) => tileSize(rowHeight, ratio));
+
   const columnSpacing =
     Math.max(...sizes.map((size) => size.width)) + Math.max(32, width * 0.075);
   const rowSpacing =
     Math.max(...sizes.map((size) => size.height)) + Math.max(24, width * 0.035);
+
   const offscreenColumns = Math.ceil((width * 0.76) / columnSpacing) + 1;
   const visibleColumns = Math.ceil(width / columnSpacing);
 

@@ -16,7 +16,7 @@
 .gallery-viewport {
   position: relative;
   height: 100dvh;
-  overflow: hidden;
+  overflow: clip;
   touch-action: none;
   cursor: grab;
 }

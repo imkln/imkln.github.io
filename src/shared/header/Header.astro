@@ -1,40 +1,50 @@
 ---
 import Link from '../link/Link.astro';
 import './header.css';
-
-const path = Astro.url.pathname.replace(/\/$/, '');
-const groups = [
-  {
-    external: false,
-    links: [
-      { label: 'About', href: '/' },
-      { label: 'Photography', href: '/gallery/' },
-      { label: 'Blog', href: '/blog/' },
-    ],
-  },
-  {
-    external: true,
-    links: [
-      { label: 'GitHub', href: 'https://github.com/imkln/imkln.github.io' },
-      { label: 'LinkedIn', href: 'https://www.linkedin.com/in/imkln' },
-    ],
-  },
-];
 ---
 
 <header class="header">
-  {
-    groups.map(({ external, links }) => (
-      <nav>
-        {links.map(({ label, href }) => (
-          <Link
-            href={href}
-            label={label}
-            external={external}
-            current={path === href.replace(/\/$/, '')}
-          />
-        ))}
-      </nav>
-    ))
-  }
+  <div class="mobile-bar">
+    Kalen Iommazzo
+    <button aria-label="Open navigation" aria-expanded="false">☰</button>
+  </div>
+
+  <nav aria-label="Navigation">
+    <Link label="About" href="/" />
+    <Link label="Photography" href="/gallery/" />
+    <Link label="Blog" href="/blog/" />
+    <Link
+      label="GitHub"
+      href="https://github.com/imkln/imkln.github.io"
+      external
+    />
+    <Link label="LinkedIn" href="https://www.linkedin.com/in/imkln" external />
+  </nav>
 </header>
+
+<script>
+  const button =
+    document.querySelector<HTMLButtonElement>('.mobile-bar button')!;
+
+  function setOpen(open: boolean) {
+    button.ariaExpanded = String(open);
+    button.ariaLabel = open ? 'Close navigation' : 'Open navigation';
+    button.textContent = open ? '×' : '☰';
+  }
+
+  button.onclick = () => setOpen(button.ariaExpanded !== 'true');
+
+  document.querySelector('.header nav')?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a'))
+      setOpen(false);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && button.ariaExpanded === 'true') {
+      setOpen(false);
+      button.focus();
+    }
+  });
+
+  window.matchMedia('(max-width: 640px)').onchange = () => setOpen(false);
+</script>

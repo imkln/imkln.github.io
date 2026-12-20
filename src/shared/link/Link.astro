@@ -5,16 +5,14 @@ interface Props {
   href: string;
   label: string;
   external?: boolean;
-  current?: boolean;
 }
 
-const { href, label, external = false, current = false } = Astro.props;
+const { href, label, external = false } = Astro.props;
 ---
 
 <a
   class="site-link"
   href={href}
-  aria-current={current ? 'page' : undefined}
   target={external ? '_blank' : undefined}
   rel={external ? 'noopener noreferrer' : undefined}
 >

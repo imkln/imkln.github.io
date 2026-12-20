@@ -51,3 +51,22 @@
 .about[data-preparing] {
   visibility: hidden;
 }
+
+@media (max-width: 640px) {
+  .about {
+    padding-inline: 5%;
+  }
+
+  .about-copy {
+    font-size: clamp(23px, 7vw, 27px);
+    overflow-wrap: anywhere;
+  }
+
+  .about-links {
+    flex-wrap: wrap;
+  }
+
+  .about .wordmark {
+    display: none;
+  }
+}

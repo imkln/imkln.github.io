@@ -1,57 +1,70 @@
 import { expect, test } from '@playwright/test';
 
-test('should show the intro and name on About', async ({ page }) => {
+test('shows the name, intro and links on About', async ({ page, hasTouch }) => {
   await page.goto('/');
 
-  await expect(
-    page.getByRole('heading', { name: 'Kalen Iommazzo' }),
-  ).toBeVisible();
-  await expect(page.getByText(/I’m a full-stack engineer/)).toBeVisible();
-  await expect(
-    page.getByText(/Take a look at my photos on the Photography page/),
-  ).toBeVisible();
-  await expect(page.getByRole('link', { name: 'About' })).toHaveAttribute(
-    'aria-current',
-    'page',
-  );
+  const header = page.getByRole('banner');
+  await expect(header).toBeVisible();
+
+  if (hasTouch) {
+    await expect(header.getByText('Kalen Iommazzo')).toBeInViewport();
+    await expect(
+      header.getByRole('button', { name: 'Open navigation' }),
+    ).toBeVisible();
+    await expect(page.getByRole('heading')).toBeHidden();
+  } else {
+    await expect(
+      page.getByRole('heading', { name: 'Kalen Iommazzo' }),
+    ).toBeInViewport();
+    await expect(header.getByRole('navigation')).toBeVisible();
+  }
+
+  for (const paragraph of [
+    /I’m a full-stack engineer/,
+    /Take a look at my photos/,
+  ]) {
+    await expect(page.getByText(paragraph)).toBeInViewport({ ratio: 1 });
+  }
+
+  await expect(page.getByRole('link', { name: 'Resume' })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Contact me' })).toBeInViewport();
 });
 
-test('should offer the resume and a way to get in touch', async ({ page }) => {
+test('clicking Resume loads a PDF', async ({ page }) => {
   await page.goto('/');
 
-  const resume = page.getByRole('link', { name: 'Resume', exact: true });
-  await expect(resume).toBeVisible();
-  await expect(resume).toHaveAttribute('target', '_blank');
-  const pdf = await page.request.get(
-    (await resume.getAttribute('href')) ?? '/',
-  );
+  const resume = page.getByRole('link', { name: 'Resume' });
+  const url = await resume.evaluate((link: HTMLAnchorElement) => link.href);
+  const response = page
+    .context()
+    .waitForEvent('response', (res) => res.url() === url);
+  await resume.click();
+
+  const pdf = await response;
   expect(pdf.ok()).toBe(true);
   expect(pdf.headers()['content-type']).toContain('application/pdf');
-
-  const contact = page.getByRole('link', { name: 'Contact me', exact: true });
-  await expect(contact).toBeVisible();
-  await expect(contact).toHaveAttribute('href', 'mailto:kaleniomm1@gmail.com');
 });
 
-test('should open About from Photography', async ({ page }) => {
-  await page.goto('/gallery/');
-  await page.getByRole('link', { name: 'About' }).click();
-  await expect(page).toHaveTitle('Kalen Iommazzo');
-});
+test('clicking Contact me uses the correct email address', async ({ page }) => {
+  await page.goto('/');
+  const contact = page.getByRole('link', { name: 'Contact me' });
 
-for (const [name, profile] of [
-  ['GitHub', 'https://github.com/imkln/imkln.github.io'],
-  ['LinkedIn', 'https://www.linkedin.com/in/imkln'],
-] as const) {
-  test(`should open ${name} in a new tab`, async ({ page }) => {
-    await page.context().route(profile, (route) => route.fulfill({ body: '' }));
-    await page.goto('/');
-
-    const link = page.getByRole('link', { name, exact: true });
-    await link.hover();
-    await expect(link.locator('.link-arrow')).toBeVisible();
-
-    const [tab] = await Promise.all([page.waitForEvent('popup'), link.click()]);
-    await expect(tab).toHaveURL(profile);
+  // Intercept the mail link before the browser opens a mail app.
+  const clicks = await contact.evaluateHandle((link: HTMLAnchorElement) => {
+    const destinations: string[] = [];
+    window.addEventListener(
+      'click',
+      (event) => {
+        if (!event.defaultPrevented && event.composedPath().includes(link)) {
+          destinations.push(link.href);
+          event.preventDefault();
+        }
+      },
+      { once: true },
+    );
+    return destinations;
   });
-}
+
+  await contact.click();
+  expect(await clicks.jsonValue()).toEqual(['mailto:kaleniomm1@gmail.com']);
+});

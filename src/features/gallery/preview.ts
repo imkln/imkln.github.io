@@ -3,6 +3,7 @@ export function cameraGeometry(photo: DOMRect, frame: DOMRect, area: DOMRect) {
     frame.width / photo.width,
     frame.height / photo.height,
   );
+
   return {
     x:
       frame.left +
@@ -33,12 +34,46 @@ export function bindPreview(
   let photo: DOMRect | undefined;
   let zoom: Animation | undefined;
 
+  let restorePhoto: (() => void) | undefined;
+
+  async function loadFullSize(
+    tile: HTMLElement,
+    thumbnail: HTMLImageElement,
+    src: string,
+  ) {
+    const image = new Image();
+    image.draggable = false;
+    image.src = src;
+    tile.setAttribute('data-zoom', 'loading');
+
+    const restore = () => {
+      tile.removeAttribute('data-zoom');
+      image.replaceWith(thumbnail);
+    };
+    restorePhoto = restore;
+
+    try {
+      await image.decode();
+    } catch {
+      // Keep the thumbnail if the full-size image fails.
+      if (restorePhoto === restore) tile.removeAttribute('data-zoom');
+      return;
+    }
+
+    if (restorePhoto !== restore || preview.hasAttribute('data-closing'))
+      return;
+
+    thumbnail.replaceWith(image);
+    tile.setAttribute('data-zoom', 'open');
+  }
+
   const zoomFrames = (bounds: DOMRect) => {
     const { x, y, scale } = cameraGeometry(
       bounds,
       frame.getBoundingClientRect(),
       preview.getBoundingClientRect(),
     );
+
     return [
       { transform: 'none' },
       {
@@ -47,9 +82,15 @@ export function bindPreview(
     ];
   };
 
-  const open = (tile: HTMLElement, ratio: number) => {
+  const open = (
+    tile: HTMLElement,
+    ratio: number,
+    thumbnail: HTMLImageElement,
+    src?: string,
+  ) => {
     photo = tile.getBoundingClientRect();
     frame.style.setProperty('--photo-ratio', String(ratio));
+
     preview.hidden = false;
     preview.setAttribute('data-opening', '');
 
@@ -58,6 +99,9 @@ export function bindPreview(
       easing: 'ease-in-out',
       fill: 'both',
     });
+
+    if (src) void loadFullSize(tile, thumbnail, src);
+
     void zoom.finished.then(
       () => {
         preview.removeAttribute('data-opening');
@@ -80,6 +124,7 @@ export function bindPreview(
 
     preview.setAttribute('data-closing', '');
     preview.removeAttribute('data-opening');
+
     zoom.reverse();
     void zoom.finished
       .catch(() => undefined)
@@ -87,8 +132,12 @@ export function bindPreview(
         zoom?.cancel();
         zoom = undefined;
         photo = undefined;
+
         preview.hidden = true;
         preview.removeAttribute('data-closing');
+
+        restorePhoto?.();
+        restorePhoto = undefined;
         onClose();
       });
   });

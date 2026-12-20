@@ -35,14 +35,22 @@
   transition: stroke-opacity 260ms ease-in-out;
 }
 
-.site-link:is(:hover, :focus-visible)::before {
+.site-link:is(:hover, :focus-visible, :active)::before {
   clip-path: inset(0);
 }
 
-.site-link:is(:hover, :focus-visible) .link-label {
+.site-link:is(:hover, :focus-visible, :active) .link-label {
   color: var(--link-hover-color, #fff);
 }
 
-.site-link:is(:hover, :focus-visible) .link-arrow path {
+.site-link:is(:hover, :focus-visible, :active) .link-arrow path {
   stroke-opacity: 1;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .site-link::before,
+  .link-label,
+  .link-arrow path {
+    transition: none;
+  }
 }
