@@ -1,10 +1,10 @@
 .about {
   --reveal-clip: inset(-0.18em -0.2em);
   box-sizing: border-box;
-  min-height: 100dvh;
+  min-height: max(720px, 100dvh);
   display: grid;
-  grid-template-rows: 1fr auto;
-  padding: calc(65px + clamp(38px, 8dvh, 92px)) clamp(12px, 1.65vw, 25px) 0;
+  grid-template: 1fr auto / minmax(0, 1fr);
+  padding: 150px 25px 0;
   overflow: hidden;
   background: #fff;
   color: #141411;
@@ -18,7 +18,7 @@
 
 .about-copy {
   padding-bottom: 46px;
-  font-size: clamp(21px, 3.1vw, 48px);
+  font-size: 36px;
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.047em;
@@ -50,13 +50,14 @@
   visibility: hidden;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .about {
-    padding-inline: 5%;
+    min-height: 100dvh;
+    padding: 100px 5% 0;
   }
 
   .about-copy {
-    font-size: clamp(23px, 7vw, 27px);
+    font-size: 24px;
     overflow-wrap: anywhere;
   }
 
@@ -64,7 +65,7 @@
     flex-wrap: wrap;
   }
 
-  .about .wordmark {
+  .wordmark {
     display: none;
   }
 }

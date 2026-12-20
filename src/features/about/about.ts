@@ -28,8 +28,26 @@ function splitLines(paragraph: HTMLParagraphElement) {
   paragraph.replaceChildren(...lines);
 }
 
-/** Animates the intro, links, and name in sequence. */
-async function reveal(root: HTMLElement) {
+/** Reveals the intro line by line, followed by the links and name. */
+export async function mountAbout(root: HTMLElement) {
+  root.setAttribute('data-preparing', '');
+  await document.fonts.ready;
+
+  const name = root.querySelector('h1') as HTMLHeadingElement;
+
+  /** Fits the name across the bottom of the page. */
+  function fitName() {
+    const width = name.parentElement?.clientWidth;
+    if (!width) return;
+
+    name.style.fontSize = '100px';
+    const scale = width / name.getBoundingClientRect().width;
+    name.style.fontSize = String(100 * scale) + 'px';
+  }
+
+  fitName();
+  window.addEventListener('resize', fitName);
+
   const paragraphs = root.querySelectorAll('p');
   paragraphs.forEach(splitLines);
 
@@ -52,27 +70,4 @@ async function reveal(root: HTMLElement) {
   for (const paragraph of paragraphs) {
     paragraph.textContent = paragraph.textContent.trim();
   }
-}
-
-/** Waits for the fonts to load before adjusting the text and starting the animation. */
-export async function mountAbout(root: HTMLElement) {
-  const name = root.querySelector('h1') as HTMLHeadingElement;
-
-  /** Adjusts the font size so the name fits the screen. */
-  function fitName() {
-    const width = name.parentElement?.clientWidth;
-    if (!width) return;
-
-    name.style.fontSize = '100px';
-    const scale = width / name.getBoundingClientRect().width;
-    const size = Math.min(100 * scale, innerHeight * 0.43);
-    name.style.fontSize = String(size) + 'px';
-  }
-
-  root.setAttribute('data-preparing', '');
-  await document.fonts.ready;
-
-  fitName();
-  window.addEventListener('resize', fitName);
-  await reveal(root);
 }

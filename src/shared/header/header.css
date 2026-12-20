@@ -1,18 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Geist:wght@500;600&display=swap');
-
 .header {
   position: absolute;
   inset: 0 0 auto;
   z-index: 2;
   font-family: Geist, sans-serif;
+  line-height: 1.25;
   transition: transform 420ms ease-in-out;
 }
 
-@media (width > 640px) {
+@media (width > 720px) {
   .header {
     --link-hover-color: #000;
-    inset: clamp(8px, 1.25vw, 15px);
-    bottom: auto;
+    inset: 15px 15px auto;
     color: white;
     mix-blend-mode: difference;
     pointer-events: none;
@@ -30,11 +28,10 @@
     margin-inline: 25%;
     font-size: 15px;
     font-weight: 500;
-    line-height: 1.25;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .header {
     color: #141411;
     --menu-duration: 250ms;
@@ -64,10 +61,6 @@
     cursor: pointer;
   }
 
-  .header .site-link:has(.link-arrow) {
-    margin-inline-end: calc(-3px - 1.12em);
-  }
-
   .header nav {
     position: absolute;
     inset: 0 0 auto;
@@ -78,13 +71,16 @@
     background: white;
     display: grid;
     place-content: safe center;
-    justify-items: center;
+    justify-items: start;
     font-size: clamp(25px, 7.6vw, 32px);
     font-weight: 500;
-    line-height: clamp(44px, 14vw, 56px);
+    row-gap: 0.5em;
     letter-spacing: -0.05em;
     visibility: hidden;
     transform: translateY(-100%);
+  }
+
+  .header:has([data-animate]) nav {
     transition:
       transform var(--menu-duration) ease-in-out,
       visibility var(--menu-duration);

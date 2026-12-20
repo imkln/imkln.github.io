@@ -8,6 +8,7 @@ function setMenuOpen(open: boolean) {
 }
 
 button.onclick = () => {
+  button.setAttribute('data-animate', '');
   setMenuOpen(button.ariaExpanded !== 'true');
 };
 
@@ -24,6 +25,7 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-window.matchMedia('(max-width: 640px)').onchange = () => {
+window.matchMedia('(max-width: 720px)').onchange = () => {
+  button.removeAttribute('data-animate');
   setMenuOpen(false);
 };
