@@ -72,28 +72,34 @@ export default defineConfig(
       },
     },
     rules: {
-      'import-x/no-restricted-paths': ['error', { basePath: import.meta.dirname, [
+      'import-x/no-restricted-paths': [
+        'error',
         {
-          target: './src',
-          from: './src/pages',
-          message: 'Move the code you need out of pages/ and import it from its new location.',
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              target: './src',
+              from: './src/pages',
+              message: 'Move the code you need out of pages/ and import it from its new location.',
+            },
+            {
+              target: './src/shared',
+              from: './src/features',
+              message: 'Move the code you need into shared/ and import it from there.',
+            },
+            ...readdirSync(new URL('./src/features/', import.meta.url), {
+              withFileTypes: true
+            })
+              .filter((entry) => entry.isDirectory())
+              .map(({ name: feature }) => ({
+                target: `./src/features/${feature}`,
+                from: './src/features',
+                except: [`./${feature}`],
+                message: 'Move code used by both features into shared/ and import it from there.',
+              })),
+          ],
         },
-        {
-          target: './src/shared',
-          from: './src/features',
-          message: 'Move the code you need into shared/ and import it from there.',
-        },
-        ...readdirSync(new URL('./src/features/', import.meta.url), {
-          withFileTypes: true,
-        })
-          .filter((entry) => entry.isDirectory())
-          .map(({ name: feature }) => ({
-            target: `./src/features/${feature}`,
-            from: './src/features',
-            except: [`./${feature}`],
-            message: 'Move code used by both features into shared/ and import it from there.',
-          })),
-      ] }],
+      ],
     },
   },
 );
