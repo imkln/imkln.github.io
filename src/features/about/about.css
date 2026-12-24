@@ -1,10 +1,10 @@
 .about {
   --reveal-clip: inset(-0.18em -0.2em);
   box-sizing: border-box;
-  min-height: max(720px, 100dvh);
+  height: 100dvh;
   display: grid;
   grid-template: 1fr auto / minmax(0, 1fr);
-  padding: 150px 25px 0;
+  padding: clamp(96px, 17dvh, 180px) 25px 0;
   overflow: hidden;
 }
 
@@ -14,8 +14,8 @@
 }
 
 .about-copy {
-  padding-bottom: 46px;
-  font-size: 42px;
+  padding-bottom: min(46px, 4dvh);
+  font-size: min(38px, 4dvh);
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.047em;
@@ -49,12 +49,11 @@
 
 @media (max-width: 720px) {
   .about {
-    min-height: 100dvh;
-    padding: 100px 5% 0;
+    padding: min(100px, 14dvh) 5% 0;
   }
 
   .about-copy {
-    font-size: 24px;
+    font-size: min(24px, 3.6dvh);
     overflow-wrap: anywhere;
   }
 

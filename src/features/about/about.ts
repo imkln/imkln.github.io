@@ -35,8 +35,8 @@ function fitName(name: HTMLElement) {
   if (!width) return;
 
   name.style.fontSize = '100px';
-  const scale = width / name.getBoundingClientRect().width;
-  name.style.fontSize = `${String(100 * scale)}px`;
+  const fullWidthSize = (100 * width) / name.getBoundingClientRect().width;
+  name.style.fontSize = `${String(Math.min(fullWidthSize, window.innerHeight * 0.28))}px`;
 }
 
 /** Reveals the intro line by line, followed by the links and name. */
