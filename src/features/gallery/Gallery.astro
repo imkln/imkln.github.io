@@ -1,6 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
-import { preparePhoto } from './photos';
+import { createPhoto } from './photos';
 import '../../shared/styles/reveal.css';
 import './gallery.css';
 
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { photos } = Astro.props;
-const images = await Promise.all(photos.map(preparePhoto));
+const galleryPhotos = await Promise.all(photos.map(createPhoto));
 ---
 
 <main class="gallery">
@@ -23,9 +23,7 @@ const images = await Promise.all(photos.map(preparePhoto));
     <div class="gallery-preview-frame"></div>
   </div>
 
-  <template>
-    {images.map(({ src, zoom, width, height }) => <img src={src} data-zoom={zoom} width={width} height={height} />)}
-  </template>
+  <script is:inline type="application/json" class="gallery-photos" set:html={JSON.stringify(galleryPhotos)} />
 </main>
 
 <script>

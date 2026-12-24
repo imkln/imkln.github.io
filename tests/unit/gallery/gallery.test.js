@@ -35,8 +35,8 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
   });
 
   const photos = Array.from({ length: photoCount }, (_, index) => ({
-    src: `/${index}.webp`,
-    dataset: { zoom: `/${index}.jpg` },
+    thumbnailUrl: `/${index}.webp`,
+    imageUrl: `/${index}.jpg`,
     width: index % 2 ? 300 : 400,
     height: 300,
   }));
@@ -45,7 +45,7 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
     '.gallery-viewport': viewport,
     '.gallery-plane': plane,
     '.gallery-preview': preview,
-    template: { content: { querySelectorAll: () => photos } },
+    '.gallery-photos': { textContent: JSON.stringify(photos) },
   };
 
   let resize;
@@ -53,7 +53,7 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
   let time = 0;
 
   browser({
-    window: new EventTarget(),
+    KeyframeEffect: class {},
     document: {
       createElement: () =>
         Object.assign(new Element(), {
@@ -95,13 +95,19 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
   return {
     plane,
     sources: () => plane.children.map((tile) => tile.children[0].src),
+    layout: () => plane.children.map((tile) => `${tile.style.transform} ${tile.children[0].src}`).sort(),
     preview,
     zoomDecoded,
     loadZoom,
+    click(target) {
+      const event = new Event('click');
+      Object.defineProperty(event, 'target', { value: target });
+      plane.dispatchEvent(event);
+    },
     async close() {
       preview.dispatchEvent(new Event('click'));
       zoom.resolve();
-      await new Promise(queueMicrotask);
+      await new Promise((resolve) => setTimeout(resolve));
     },
     resize(width) {
       viewport.clientWidth = width;
@@ -121,21 +127,20 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
 }
 
 describe('Photo grid', () => {
-  it('reuses tiles and restores the original photos when scrolling back', async () => {
-    const { plane, sources, scroll } = await gallery();
-    const tiles = [...plane.children];
-    const original = sources();
+  it('restores the same photos when scrolling back', async () => {
+    const { plane, layout, scroll } = await gallery();
+    const original = layout();
 
     for (const [x, y] of [
       [2000, 0],
       [0, 2000],
     ]) {
       scroll(x, y);
-      expect(sources()).not.toEqual(original);
-      expect(plane.children.every((tile, index) => tile === tiles[index])).toBe(true);
+      expect(layout()).not.toEqual(original);
+      expect(plane.children.length).toBeLessThan(original.length * 2);
 
       scroll(-x, -y);
-      expect(sources()).toEqual(original);
+      expect(layout()).toEqual(original);
     }
   });
 
@@ -147,7 +152,7 @@ describe('Photo grid', () => {
 
 describe('Photo preview', () => {
   it('allows scrolling and opening photos during the entrance animation', async () => {
-    const { plane, sources, preview, scroll } = await gallery({
+    const { plane, sources, preview, scroll, click } = await gallery({
       revealing: true,
     });
     const before = sources();
@@ -155,7 +160,7 @@ describe('Photo preview', () => {
     scroll(2000, 0);
     expect(sources()).not.toEqual(before);
 
-    plane.children[0].dispatchEvent(new Event('click'));
+    click(plane.children[0]);
     expect(preview.hidden).toBe(false);
 
     const paused = sources();
@@ -164,9 +169,9 @@ describe('Photo preview', () => {
   });
 
   it('resizes the grid after the photo closes', async () => {
-    const { plane, resize, close } = await gallery();
+    const { plane, resize, close, click } = await gallery();
     const tiles = plane.children.length;
-    plane.children[0].dispatchEvent(new Event('click'));
+    click(plane.children[0]);
 
     resize(200);
     expect(plane.children).toHaveLength(tiles);
@@ -176,14 +181,14 @@ describe('Photo preview', () => {
   });
 
   it('loads the full-size image when a photo opens', async () => {
-    const { plane, close, zoomDecoded, loadZoom } = await gallery();
+    const { plane, close, zoomDecoded, loadZoom, click } = await gallery();
     const tile = plane.children[0];
     const photo = tile.children[0];
     const fullSize = photo.src.replace('.webp', '.jpg');
     expect(loadZoom).not.toHaveBeenCalled();
 
-    tile.dispatchEvent(new Event('click'));
-    plane.children[1].dispatchEvent(new Event('click'));
+    click(tile);
+    click(plane.children[1]);
     expect(loadZoom.mock.calls).toEqual([[fullSize]]);
     expect(tile.children[0]).toBe(photo);
 

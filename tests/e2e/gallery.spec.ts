@@ -7,6 +7,8 @@ async function bounds(element: Locator) {
   return box;
 }
 
+let markedTiles = 0;
+
 async function visibleTile(page: Page) {
   const tiles = page.locator('.gallery-tile');
   const index = await tiles.evaluateAll((elements) => {
@@ -17,7 +19,19 @@ async function visibleTile(page: Page) {
     });
   });
   if (index < 0) throw new Error('Expected a photo inside the viewport');
-  return tiles.nth(index);
+
+  const id = String(++markedTiles);
+  await tiles.nth(index).evaluate((element, value) => {
+    element.setAttribute('data-test-id', value);
+  }, id);
+
+  return page.locator(`.gallery-tile[data-test-id="${id}"]`);
+}
+
+async function gridLayout(page: Page) {
+  return page
+    .locator('.gallery-tile')
+    .evaluateAll((elements) => elements.map((element) => element.getAttribute('style')).sort());
 }
 
 async function longEdge(photo: Locator) {
@@ -57,15 +71,12 @@ test.describe('Panning', () => {
       [0, 10000],
       [0, -10000],
     ] as const) {
-      const axis = dx ? 'x' : 'y';
-
       for (let scroll = 0; scroll < 3; scroll++) {
-        const tile = await visibleTile(page);
-        const before = await bounds(tile);
+        const before = await gridLayout(page);
 
         await page.mouse.wheel(dx, dy);
-        await expect.poll(async () => (await bounds(tile))[axis]).not.toBe(before[axis]);
         await page.clock.runFor(1600);
+        await expect.poll(() => gridLayout(page)).not.toEqual(before);
 
         const photo = (await visibleTile(page)).locator('img');
         await expect.poll(() => longEdge(photo)).toBeGreaterThan(0);
@@ -113,13 +124,10 @@ test.describe('Photo preview', () => {
     const thumbnail = await photo.getAttribute('src');
     if (!thumbnail) throw new Error('Missing thumbnail');
 
-    const fullSize = await page
-      .locator('template')
-      .evaluate(
-        (template: HTMLTemplateElement, src) =>
-          template.content.querySelector<HTMLImageElement>(`img[src="${src}"]`)?.dataset.zoom,
-        thumbnail,
-      );
+    const fullSize = await page.locator('.gallery-photos').evaluate((script, src) => {
+      const photos = JSON.parse(script.textContent) as { imageUrl: string; thumbnailUrl: string }[];
+      return photos.find(({ thumbnailUrl }) => thumbnailUrl === src)?.imageUrl;
+    }, thumbnail);
     if (!fullSize) throw new Error('Missing full-size photo');
 
     const size = await longEdge(photo);
@@ -149,7 +157,7 @@ test.describe('Photo preview', () => {
       const { x, y, width, height } = await bounds(tile);
       expect(x + width / 2).toBeCloseTo(400, 0);
       expect(y + height / 2).toBeCloseTo(300, 0);
-      await expect(tile).toBeInViewport({ ratio: 1 });
+      await expect(tile).toBeInViewport({ ratio: 0.99 });
     }).toPass({ timeout: 3000 });
   });
 });

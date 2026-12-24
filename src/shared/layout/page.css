@@ -1,10 +1,12 @@
 @font-face {
   font-family: Geist;
-  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?inline') format('woff2');
   font-weight: 100 900;
-  font-display: swap;
 }
 
 body {
   margin: 0;
+  background: #fff;
+  color: #141411;
+  font-family: Geist, Arial, sans-serif;
 }

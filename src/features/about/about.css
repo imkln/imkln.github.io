@@ -6,9 +6,6 @@
   grid-template: 1fr auto / minmax(0, 1fr);
   padding: 150px 25px 0;
   overflow: hidden;
-  background: #fff;
-  color: #141411;
-  font-family: Geist, Arial, sans-serif;
 }
 
 .about p {
@@ -18,7 +15,7 @@
 
 .about-copy {
   padding-bottom: 46px;
-  font-size: 36px;
+  font-size: 42px;
   font-weight: 500;
   line-height: 1.12;
   letter-spacing: -0.047em;
@@ -30,11 +27,9 @@
 }
 
 .about h1 {
-  box-sizing: border-box;
   width: max-content;
   margin: 0 0 0 -0.07em;
   padding: 0 0.08em 0.1em 0;
-  font-size: 12vw;
   font-weight: 600;
   line-height: 0.78;
   letter-spacing: -0.092em;
@@ -46,8 +41,10 @@
   display: block;
 }
 
-.about[data-preparing] {
-  visibility: hidden;
+@media (scripting: enabled) {
+  .about[data-preparing] {
+    visibility: hidden;
+  }
 }
 
 @media (max-width: 720px) {

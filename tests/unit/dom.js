@@ -23,6 +23,10 @@ export class Element extends EventTarget {
   classList = { add() {}, remove() {} };
   style = { setProperty() {}, removeProperty() {} };
 
+  contains(node) {
+    return node === this || this.children.includes(node);
+  }
+
   append(child) {
     this.children.push(child);
     child.parent = this;
@@ -34,6 +38,10 @@ export class Element extends EventTarget {
 
   setAttribute(name, value) {
     this.attributes.set(name, value);
+  }
+
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
   }
 
   hasAttribute(name) {

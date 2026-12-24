@@ -1,73 +1,62 @@
-/** Splits the intro into lines so each line can animate separately. */
+import { reveal } from '../../shared/styles/reveal';
+
+/** Creates a span around some content. */
+function createSpan(content: string | Node) {
+  const span = document.createElement('span');
+  span.append(content);
+
+  return span;
+}
+
+/** Splits a paragraph into its rendered lines and returns a function that restores it. */
 function splitLines(paragraph: HTMLParagraphElement) {
   const text = paragraph.textContent.trim();
-  const words = text.split(/\s+/).map((value) => {
-    const word = document.createElement('span');
-    word.textContent = value + ' ';
-    return word;
-  });
-
+  const words = text.split(/\s+/).map((word) => createSpan(word + ' '));
   paragraph.replaceChildren(...words);
 
   const rows = new Map<number, string>();
-  for (const word of words) {
-    const top = word.offsetTop;
-    rows.set(top, (rows.get(top) ?? '') + word.textContent);
-  }
+  for (const word of words) rows.set(word.offsetTop, (rows.get(word.offsetTop) ?? '') + word.textContent);
 
   const lines = [...rows.values()].map((row) => {
-    const line = document.createElement('span');
+    const line = createSpan(createSpan(row));
     line.className = 'intro-line';
-
-    const content = document.createElement('span');
-    content.textContent = row;
-    line.append(content);
     return line;
   });
-
   paragraph.replaceChildren(...lines);
+
+  return () => {
+    paragraph.textContent = text;
+  };
+}
+
+/** Sizes the name to span its container. */
+function fitName(name: HTMLElement) {
+  const width = name.parentElement?.clientWidth;
+  if (!width) return;
+
+  name.style.fontSize = '100px';
+  const scale = width / name.getBoundingClientRect().width;
+  name.style.fontSize = `${String(100 * scale)}px`;
 }
 
 /** Reveals the intro line by line, followed by the links and name. */
 export async function mountAbout(root: HTMLElement) {
-  root.setAttribute('data-preparing', '');
   await document.fonts.ready;
 
-  const name = root.querySelector('h1') as HTMLHeadingElement;
+  const name = root.querySelector('h1') as HTMLElement;
+  fitName(name);
+  window.addEventListener('resize', () => {
+    fitName(name);
+  });
 
-  /** Fits the name across the bottom of the page. */
-  function fitName() {
-    const width = name.parentElement?.clientWidth;
-    if (!width) return;
-
-    name.style.fontSize = '100px';
-    const scale = width / name.getBoundingClientRect().width;
-    name.style.fontSize = String(100 * scale) + 'px';
-  }
-
-  fitName();
-  window.addEventListener('resize', fitName);
-
-  const paragraphs = root.querySelectorAll('p');
-  paragraphs.forEach(splitLines);
-
-  const rows = root.querySelectorAll<HTMLElement>('.intro-line, .about-links, .wordmark');
+  const restores = [...root.querySelectorAll('p')].map(splitLines);
+  const rows = [...root.querySelectorAll<HTMLElement>('.intro-line, .about-links, .wordmark')];
   rows.forEach((row, index) => {
     row.style.setProperty('--reveal-index', String(index));
-    row.classList.add('reveal');
   });
 
   root.removeAttribute('data-preparing');
+  await reveal(root, rows);
 
-  const animations = root.getAnimations({ subtree: true });
-  await Promise.allSettled(animations.map(({ finished }) => finished));
-
-  for (const row of rows) {
-    row.classList.remove('reveal');
-    row.style.removeProperty('--reveal-index');
-  }
-
-  for (const paragraph of paragraphs) {
-    paragraph.textContent = paragraph.textContent.trim();
-  }
+  for (const restore of restores) restore();
 }

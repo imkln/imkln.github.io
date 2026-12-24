@@ -1,100 +1,107 @@
-/** Lets you pan the image grid by dragging, swiping, or scrolling. */
-export function bindPan(
-  viewport: HTMLElement,
-  move: (x: number, y: number, smoothingMs?: number) => void,
-  stop: () => boolean,
-) {
-  const dragThreshold = 6;
-  const swipeTimeoutMs = 80;
-  const minSwipeSpeed = 0.15;
-  const coastMs = 330;
+export interface PanControls {
+  move: (x: number, y: number) => void;
+  glide: (x: number, y: number) => void;
+  coast: (x: number, y: number) => void;
+  stop: () => boolean;
+}
 
-  let drag: PointerEvent | undefined;
-  let moved = false;
+const dragThresholdPx = 6;
+const swipeTimeoutMs = 80;
+const minSwipePxPerMs = 0.15;
+
+/** Pans on wheel and trackpad scrolling. */
+function bindWheel(viewport: HTMLElement, { glide }: PanControls) {
+  function scroll(event: WheelEvent) {
+    if (event.ctrlKey) return;
+    event.preventDefault();
+
+    let pixelsPerUnit = 1;
+    if (event.deltaMode === 1) pixelsPerUnit = 16;
+    if (event.deltaMode === 2) pixelsPerUnit = viewport.clientHeight;
+
+    const speed = pixelsPerUnit * 0.75;
+    glide(event.deltaX * speed, event.deltaY * speed);
+  }
+
+  viewport.addEventListener('wheel', scroll);
+}
+
+/** Pans on dragging and swiping. */
+function bindDrag(viewport: HTMLElement, { move, glide, coast, stop }: PanControls) {
+  const velocity = { x: 0, y: 0 };
+
+  let last: PointerEvent | undefined;
+  let dragged = false;
   let stoppedPan = false;
-  let vx = 0;
-  let vy = 0;
 
-  viewport.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0 || drag) return;
+  function press(event: PointerEvent) {
+    if (event.button !== 0 || last) return;
 
-    drag = event;
-    moved = false;
+    last = event;
+    dragged = false;
     stoppedPan = event.pointerType === 'touch' && stop();
-    vx = 0;
-    vy = 0;
-  });
+    velocity.x = velocity.y = 0;
+  }
 
-  viewport.addEventListener('pointermove', (event) => {
-    if (!drag || event.pointerId !== drag.pointerId) return;
+  function drag(event: PointerEvent) {
+    if (!last || event.pointerId !== last.pointerId) return;
 
-    const x = drag.clientX - event.clientX;
-    const y = drag.clientY - event.clientY;
+    const x = last.clientX - event.clientX;
+    const y = last.clientY - event.clientY;
 
-    if (!moved) {
-      if (Math.hypot(x, y) < dragThreshold) return;
+    if (!dragged) {
+      if (Math.hypot(x, y) < dragThresholdPx) return;
 
       viewport.setPointerCapture(event.pointerId);
       viewport.setAttribute('data-dragging', '');
-      moved = true;
+      dragged = true;
     }
 
     if (event.pointerType === 'touch') {
-      const elapsed = Math.max(5, event.timeStamp - drag.timeStamp);
-      vx = 0.35 * vx + 0.65 * (x / elapsed);
-      vy = 0.35 * vy + 0.65 * (y / elapsed);
-      move(x, y, 0);
+      const elapsed = Math.max(5, event.timeStamp - last.timeStamp);
+      velocity.x = 0.35 * velocity.x + 0.65 * (x / elapsed);
+      velocity.y = 0.35 * velocity.y + 0.65 * (y / elapsed);
+      move(x, y);
     } else {
-      move(x * 0.9, y * 0.9);
+      glide(x * 0.9, y * 0.9);
     }
 
-    drag = event;
-  });
+    last = event;
+  }
 
-  /** Ends the drag and keeps the grid moving after a fast swipe. */
   function release(event: PointerEvent) {
-    if (!drag || drag.pointerId !== event.pointerId) return;
+    if (!last || last.pointerId !== event.pointerId) return;
 
-    const pause = event.timeStamp - drag.timeStamp;
-    const speed = Math.hypot(vx, vy);
+    const swiped = event.type === 'pointerup' && event.timeStamp - last.timeStamp < swipeTimeoutMs;
+    if (swiped && Math.hypot(velocity.x, velocity.y) > minSwipePxPerMs) coast(velocity.x, velocity.y);
 
-    if (event.type === 'pointerup' && pause < swipeTimeoutMs && speed > minSwipeSpeed) {
-      move(vx * coastMs, vy * coastMs, coastMs);
-    }
-
-    drag = undefined;
+    last = undefined;
     viewport.removeAttribute('data-dragging');
   }
 
+  function loseCapture(event: PointerEvent) {
+    if (event.target === viewport) release(event);
+  }
+
+  function leave(event: PointerEvent) {
+    if (!dragged) release(event);
+  }
+
+  function blockClick(event: MouseEvent) {
+    if (event.detail && (dragged || stoppedPan)) event.stopPropagation();
+  }
+
+  viewport.addEventListener('pointerdown', press);
+  viewport.addEventListener('pointermove', drag);
   viewport.addEventListener('pointerup', release);
   viewport.addEventListener('pointercancel', release);
-  viewport.addEventListener('lostpointercapture', (event) => {
-    if (event.target === viewport) release(event);
-  });
-  viewport.addEventListener('pointerleave', (event) => {
-    if (!moved) release(event);
-  });
-  viewport.addEventListener(
-    'click',
-    (event) => {
-      if (event.detail && (moved || stoppedPan)) event.stopPropagation();
-    },
-    { capture: true },
-  );
-  viewport.addEventListener(
-    'wheel',
-    (event) => {
-      if (event.ctrlKey) return;
+  viewport.addEventListener('lostpointercapture', loseCapture);
+  viewport.addEventListener('pointerleave', leave);
+  viewport.addEventListener('click', blockClick, { capture: true });
+}
 
-      event.preventDefault();
-
-      let pixelsPerUnit = 1;
-      if (event.deltaMode === 1) pixelsPerUnit = 16;
-      if (event.deltaMode === 2) pixelsPerUnit = viewport.clientHeight;
-
-      const speed = pixelsPerUnit * 0.76;
-      move(event.deltaX * speed, event.deltaY * speed);
-    },
-    { passive: false },
-  );
+/** Listens for all pan input. */
+export function bindPan(viewport: HTMLElement, controls: PanControls) {
+  bindDrag(viewport, controls);
+  bindWheel(viewport, controls);
 }
