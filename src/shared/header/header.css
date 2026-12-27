@@ -31,7 +31,7 @@
 }
 
 @media (max-width: 720px) {
-  .header {
+  :root {
     --menu-duration: 400ms;
   }
 
