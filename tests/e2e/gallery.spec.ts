@@ -161,3 +161,26 @@ test.describe('Photo preview', () => {
     }).toPass({ timeout: 3000 });
   });
 });
+
+test.describe('Filtering', () => {
+  test('shows only the photos in the chosen collection', async ({ page, hasTouch }) => {
+    test.skip(hasTouch);
+    const filter = page.locator('.gallery-filter');
+
+    await filter.getByRole('button', { name: 'All' }).hover();
+    await filter.getByRole('button', { name: 'Chicago' }).click();
+
+    await expect
+      .poll(() =>
+        page.locator('.gallery-tile img').evaluateAll((images) => {
+          return new Set(images.map((image) => image.getAttribute('src'))).size;
+        }),
+      )
+      .toBe(3);
+  });
+
+  test('is hidden on phones', async ({ page, hasTouch }) => {
+    test.skip(!hasTouch);
+    await expect(page.locator('.gallery-filter')).toBeHidden();
+  });
+});

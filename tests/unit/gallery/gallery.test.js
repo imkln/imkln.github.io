@@ -45,6 +45,7 @@ async function gallery({ photoCount = 11, revealing = false } = {}) {
     '.gallery-viewport': viewport,
     '.gallery-plane': plane,
     '.gallery-preview': preview,
+    '.gallery-filter': new Element(),
     '.gallery-photos': { textContent: JSON.stringify(photos) },
   };
 

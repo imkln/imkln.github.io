@@ -1,16 +1,21 @@
 ---
+import '../styles/reveal.css';
 import './link.css';
 
 interface Props {
   href: string;
   label: string;
   external?: boolean;
+  revealIndex?: number;
 }
 
-const { href, label, external } = Astro.props;
+const { href, label, external, revealIndex } = Astro.props;
+
+const style = revealIndex === undefined ? null : `--reveal-index:${String(revealIndex)}`;
+const newTab = external ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 ---
 
-<a class="site-link" href={href} target={external ? '_blank' : null} rel={external ? 'noopener noreferrer' : null}>
+<a class:list={['site-link', { reveal: style }]} style={style} href={href} {...newTab}>
   <span class="link-label">
     {label}
     {

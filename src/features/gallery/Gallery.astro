@@ -1,15 +1,18 @@
 ---
-import type { ImageMetadata } from 'astro';
-import { createPhoto } from './photos';
+import collections from '../../assets/gallery/collections.json';
+import { createPhoto, type GalleryImage } from './photos';
 import '../../shared/styles/reveal.css';
+import '../../shared/link/link.css';
 import './gallery.css';
 
 interface Props {
-  photos: readonly ImageMetadata[];
+  photos: readonly GalleryImage[];
 }
 
 const { photos } = Astro.props;
 const galleryPhotos = await Promise.all(photos.map(createPhoto));
+const used = new Set(galleryPhotos.flatMap((photo) => photo.collections));
+const names = ['All', ...Object.keys(collections).filter((name) => used.has(name))];
 ---
 
 <main class="gallery">
@@ -17,6 +20,16 @@ const galleryPhotos = await Promise.all(photos.map(createPhoto));
 
   <div class="gallery-viewport">
     <div class="gallery-plane"></div>
+  </div>
+
+  <div class="gallery-filter">
+    {
+      names.map((name, index) => (
+        <button class="site-link reveal" aria-pressed={!index} style={`--reveal-index:${String(index)}`}>
+          <span class="link-label">{name}</span>
+        </button>
+      ))
+    }
   </div>
 
   <div class="gallery-preview" hidden>

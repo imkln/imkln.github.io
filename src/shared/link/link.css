@@ -17,6 +17,28 @@
   transition: clip-path 360ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
+/* Holds back the hover effect until the name has risen into view, then wipes it in. */
+.site-link.reveal {
+  --wipe-delay: calc(var(--reveal-delay, 120ms) + 130ms + var(--reveal-index) * 80ms);
+  animation: site-link-text 0s var(--wipe-delay) backwards;
+
+  &::before {
+    animation: site-link-fill 360ms cubic-bezier(0.2, 0.75, 0.25, 1) var(--wipe-delay) backwards;
+  }
+}
+
+@keyframes site-link-text {
+  from {
+    --link-hover-color: #fff;
+  }
+}
+
+@keyframes site-link-fill {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+}
+
 .link-label {
   position: relative;
   display: flex;

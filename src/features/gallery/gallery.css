@@ -9,7 +9,7 @@
   transform: translateY(calc(-100% - 20px));
 }
 
-.gallery:has(.gallery-preview[data-state='closing']) .header {
+.gallery:has(.gallery-preview[data-state='closing']) :is(.header, .gallery-filter) {
   transition-duration: 750ms;
 }
 
@@ -58,6 +58,60 @@
   object-fit: contain;
   pointer-events: auto;
   cursor: zoom-in;
+}
+
+.gallery-filter {
+  --link-hover-color: #000;
+  position: absolute;
+  top: 66%;
+  right: 15px;
+  z-index: 2;
+  display: grid;
+  justify-items: end;
+  color: white;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  transition: transform 420ms ease-in-out;
+}
+
+.gallery-filter:hover {
+  pointer-events: auto;
+}
+
+.gallery-filter button {
+  padding-block: 0;
+  border: none;
+  background: none;
+  font:
+    500 12px/19px Geist,
+    Arial,
+    sans-serif;
+  cursor: pointer;
+}
+
+.gallery-filter button[aria-pressed='false'] {
+  --reveal-delay: -80ms;
+}
+
+.gallery-filter:not(:hover) button[aria-pressed='false']:not(:focus-visible) {
+  animation: none;
+  pointer-events: none;
+
+  &::before,
+  > * {
+    visibility: hidden;
+    animation: none;
+  }
+}
+
+.gallery:has(.gallery-preview:not([hidden], [data-state='closing'])) .gallery-filter {
+  transform: translateX(calc(100% + 20px));
+}
+
+@media (width <= 720px) {
+  .gallery-filter {
+    display: none;
+  }
 }
 
 .gallery-preview {

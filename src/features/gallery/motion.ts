@@ -58,5 +58,10 @@ export function createMotion(onChange: (position: { x: number; y: number }) => v
     return true;
   }
 
-  return { position, move, glide, coast, stop };
+  function reset() {
+    stop();
+    target.x = target.y = position.x = position.y = 0;
+  }
+
+  return { position, move, glide, coast, stop, reset };
 }
